@@ -1,0 +1,18 @@
+{
+  "version": "0.4.4",
+  "runtimeSourceFiles": 16,
+  "runtimeSourcesCopiedUnchanged": true,
+  "originalHistoryPublished": false,
+  "nativeAssetsPublished": false,
+  "fontAtlasPublished": false,
+  "publicationRebuildPerformed": false,
+  "historicalValidation": {
+    "version": "0.4.3",
+    "offline": 47,
+    "nativeServer": 169,
+    "savedFixtures": 6,
+    "unityReloads": 25,
+    "liftPoses": 244
+  },
+  "recipeOnly044Validation": "Compilation and ingredient audit in original development workspace; existing client bundle unchanged."
+}

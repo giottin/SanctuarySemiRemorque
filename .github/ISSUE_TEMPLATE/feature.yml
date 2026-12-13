@@ -1,0 +1,13 @@
+name: Suggestion / Suggestion
+description: Propose a focused improvement / Proposer une amélioration ciblée
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Player problem and proposed behavior / Besoin joueur et comportement proposé
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Save, balance, compatibility and asset-license impact / Sauvegardes, équilibrage, compatibilité et licences

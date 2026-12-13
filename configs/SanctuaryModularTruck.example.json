@@ -1,0 +1,32 @@
+{
+  "ConfigVersion": 3,
+  "UniversalSlots": 40,
+  "MiningSlots": 80,
+  "LoggingSlots": 80,
+  "RefrigeratedSlots": 80,
+  "UniversalMaxWeightGrams": 30000000,
+  "SpecializedMaxWeightGrams": 50000000,
+  "StackMultiplier": 1.0,
+  "RefrigeratedShelfLifeMultiplier": 1.9,
+  "TankerSlots": 16,
+  "TankerCapacityLiters": 50000,
+  "TankerPackagedUnits": 1666,
+  "MiningTags": [
+    "Silica",
+    "Excavatable",
+    "CrushedRock",
+    "Rock",
+    "Ore",
+    "ConcentratedOre",
+    "Coal"
+  ],
+  "LoggingTags": [
+    "Wood"
+  ],
+  "LoggingExcludedTags": [
+    "Hewn",
+    "Lumber",
+    "Composites",
+    "WoodBoard"
+  ]
+}

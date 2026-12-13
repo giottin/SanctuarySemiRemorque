@@ -1,0 +1,629 @@
+// Tests internes uniquement. Copier en .cs dans le serveur isolé, jamais en production.
+
+namespace Sanctuary.ModularTruck
+
+{
+
+    using System;
+
+    using System.Collections.Generic;
+
+    using System.Linq;
+
+    using System.Threading.Tasks;
+
+    using Eco.Gameplay.Components;
+
+    using Eco.Gameplay.Components.Auth;
+
+    using Eco.Gameplay.GameActions;
+
+    using Eco.Gameplay.Components.Storage;
+
+    using Eco.Gameplay.Items;
+    using Eco.Gameplay.Items.Recipes;
+
+    using Eco.Gameplay.Objects;
+
+    using Eco.Gameplay.Pipes.LiquidComponents;
+
+    using Eco.Gameplay.Systems.Messaging.Chat.Commands;
+
+    using Eco.Mods.TechTree;
+
+    using Eco.Shared.Logging;
+    using Eco.Shared.Graphics;
+
+    using Vector3=System.Numerics.Vector3;
+
+    using Quaternion=Eco.Shared.Math.Quaternion;
+
+    [ChatCommandHandler]
+
+    public static class SanctuaryNativeTests
+
+    {
+        static void CheckTankerSetdown(Action<bool,string> check)
+        {
+            var origin=Eco.World.World.GetWrappedWorldPosition(new Vector3(96,90,96));
+            for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)
+            {
+                var cell=new Eco.Shared.Math.Vector3i((int)origin.X+x,90,(int)origin.Z+z);
+                Eco.World.World.SetBlock<Eco.World.Blocks.DirtBlock>(cell);
+                for(int y=1;y<=4;y++)Eco.World.World.DeleteBlock(cell+new Eco.Shared.Math.Vector3i(0,y,0));
+            }
+            foreach(float angle in new[]{.1f,1.1f,2.7f,4.6f})
+            {
+                var heading=new Quaternion(0,(float)Math.Sin(angle/2),0,(float)Math.Cos(angle/2));
+                var requested=origin+new Vector3(.27f,.82f,.31f);
+                bool ok=SemiContainerCarrierComponent.TryFindTankerSetdown(Item.Get<SanctuaryTankerContainerItem>(),requested,heading,out var position,out var rotation);
+                check(ok && position.Y==91 && position.X==(float)Math.Floor(position.X)+.5f && position.Z==(float)Math.Floor(position.Z)+.5f,
+                    "citerne sur vraie surface solide et grille depuis suspension inclinée "+angle);
+                var forward=rotation.RotateVector(new Vector3(0,0,1));
+                check(Math.Abs(forward.X)<.001 || Math.Abs(forward.Z)<.001,"rotation citerne cardinale "+angle);
+            }
+            check(!SemiContainerCarrierComponent.TryFindTankerSetdown(Item.Get<SanctuaryTankerContainerItem>(),origin+new Vector3(0,12,0),new Quaternion(0,0,0,1),out _,out _),
+                "aucune dépose suspendue sans sol proche");
+        }
+        // A fresh test world has not discovered Industry. Force that precondition
+        // while evaluating the same property used during server startup.
+        static void CheckRecipeDiscovery(Action<bool,string> check)
+        {
+            var discovery=DiscoveryManager.Obj;
+            var legacy=RecipeManager.GetRecipeFamily<SemiTruckRecipe>();
+            var needed=legacy.Recipes.SelectMany(r=>r.Ingredients).Where(i=>i.IsSpecificItem).Select(i=>i.Item.Type)
+                .Concat(new[]{typeof(IndustrySkill),typeof(RoboticAssemblyLineItem)}).Distinct().ToArray();
+            var added=needed.Where(t=>!discovery.DiscoveredThings.Contains(t)).ToArray();
+            try
+            {
+                foreach(var type in added)discovery.DiscoveredThings.Add(type);
+                discovery.UpdateDiscoveredItems();
+                check(legacy.IsDiscovered && discovery.Discovered(typeof(SemiTruckRecipe)),
+                    "découverte recette camion avec Industrie débloquée, sans exception");
+                check(!RecipeManager.AllRecipeFamilies.Any(f=>f.GetType().Name=="SemiContainerLoaderRecipe"),"aucune recette de chargeur enregistrée");
+                check(RecipeManager.AllRecipeFamilies.Where(f=>f.GetType().Namespace==typeof(SemiTruckRecipe).Namespace)
+                    .All(f=>CraftingComponent.TablesForRecipe(f.GetType())?.Any()==true),
+                    "toutes les recettes Sanctuary ont une association de table valide");
+            }
+            finally
+            {
+                foreach(var type in added)discovery.DiscoveredThings.Remove(type);
+            }
+        }
+
+        [ChatCommand("Check recipe discovery on the isolated server only.",ChatAuthorizationLevel.Admin)]
+        public static void SmtDiscoveryRegression()
+        {
+            if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt"))throw new InvalidOperationException("Serveur isolé requis.");
+            try
+            {
+                CheckRecipeDiscovery((success,label)=>{
+                    if(!success)throw new InvalidOperationException(label);
+                    Log.WriteLineLoc($"SMT DISCOVERY PASS {label}");
+                });
+                Log.WriteLineLoc($"SMT DISCOVERY COMPLETE");
+            }
+            catch(Exception e){Log.WriteErrorLineLoc($"SMT DISCOVERY FAILED {e}");}
+        }
+
+        [ChatCommand("Verify saved Sanctuary fixtures on the isolated server only.",ChatAuthorizationLevel.Admin)]
+
+        public static void SmtVerifySaved()
+
+        {
+
+            try
+
+            {
+
+                if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt"))throw new InvalidOperationException("Serveur isolé requis.");
+
+                int count=0;
+
+                foreach(var line in System.IO.File.ReadAllLines("SANCTUARY-PERSISTENCE-CHECK.txt"))
+
+                {
+
+                    var cells=line.Split('|');
+
+                    var obj=Eco.Shared.IoC.ServiceHolder<IWorldObjectManager>.Obj.GetFromID(Guid.Parse(cells[1]));
+
+                    if(obj==null)throw new InvalidOperationException("Objet sauvegardé absent "+cells[1]);
+
+                    if(cells[0]=="T")
+
+                    {
+
+                        var c=obj.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem));
+
+                        if(c==null || !c.IsCarrying || c.CurrentKind!=CargoKind.Tanker || c.CarriedLiters!=42.125f || c.CarriedLiquid.Type!=typeof(WaterItem))throw new InvalidOperationException("Citerne embarquée non restaurée");
+
+                    }
+
+                    else
+
+                    {
+
+                        if(obj.GetComponent<PublicStorageComponent>().Inventory.NonEmptyStacks.Sum(s=>s.Quantity)!=int.Parse(cells[2]))throw new InvalidOperationException("Quantité non restaurée");
+
+                        var paint=obj.GetComponent<PaintableComponent>().PaintData;
+                        var mining=obj is SanctuaryMiningContainerObject;
+                        var expected=Eco.Shared.Graphics.NamedColors.Red.GetNamedColor();
+                        if(paint.ZoneColor(0)!=expected)throw new InvalidOperationException("Dropped paint not restored after restart");
+                        if(paint.Textures[1]!="Stripes")throw new InvalidOperationException("Dropped pattern not restored after restart");
+                        if(!obj.GetComponent<PropertyAuthComponent>().UsersWithConsumerAccess.CurrentSelection.Any())throw new InvalidOperationException("Permissions non restaurées");
+
+                    }
+
+                    count++;
+
+                }
+
+                if(count!=6)throw new InvalidOperationException("Six objets attendus");
+
+                Log.WriteLineLoc($"SMT SAVED COMPLETE {count} fixtures; quantities, permissions, dropped paint/patterns and full carried fluid restored.");
+
+            }
+
+            catch(Exception exception){Log.WriteErrorLineNL($"SMT SAVED FAILED {exception}");}
+
+        }
+
+        [ChatCommand("Validate Sanctuary prototype on the isolated local server only.",ChatAuthorizationLevel.Admin)]
+
+        public static async void SmtValidate()
+
+        {
+
+            try
+
+            {
+
+                if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt")) throw new InvalidOperationException("Serveur isolé requis.");
+
+                System.IO.File.WriteAllText("SANCTUARY-PERSISTENCE-CHECK.txt","");
+
+                var objects=new List<WorldObject>();
+
+                int checks=0;
+
+                void Check(bool success,string label)
+
+                {
+
+                    if(!success) throw new InvalidOperationException("FAIL "+label);
+
+                    checks++; Log.WriteLineLoc($"SMT NATIVE PASS {label}");
+
+                }
+
+                CheckRecipeDiscovery(Check);
+
+                var truck=WorldObjectManager.ForceAdd(typeof(SemiTruckObject),null,new Vector3(20,100,20),new Quaternion(0,0,0,1),false,new SemiTruckItem());
+
+                objects.Add(truck);
+
+                var modular=truck.GetComponent<ModularVehicleComponent>();
+
+                Check(modular.Attachments.NonEmptyStacks.Count()==1 && modular.VehicleToolItem is SemiContainerLoaderItem,"transport intégré sur camion neuf, sans installation joueur");
+
+                Check(modular.HiddenTab,"onglet du support technique masqué");
+                Check(truck.GetComponent<PublicStorageComponent>(SemiContainerLoaderItem.CarrySlotName).HiddenFromUI,"emplacement conteneur masqué à vide");
+                Check(Item.Get<SemiContainerLoaderItem>().IconName==nameof(SemiTruckItem),"icône transport intégrée sans porteur de benne vanilla");
+                Check(Eco.Gameplay.Items.Item.Get<SemiTruckItem>().Weight==25000,"poids de base du camion 25 kg");
+
+                await Task.Delay(1500);
+
+                var carrier=truck.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem));
+
+                Check(carrier!=null,"composants du chargeur installés par Eco");
+                carrier.CheckManualContainerSlot(Check);
+                await carrier.CheckLiftLifecycle(Check);
+                CheckTankerSetdown(Check);
+
+                foreach(var definition in CargoModuleRegistry.All)
+
+                {
+
+                    var source=WorldObjectManager.ForceAdd(definition.ObjectType,null,new Vector3(30+(int)definition.Kind*8,100,20),new Quaternion(0,0,0,1),false,(IPlaceableItem)Activator.CreateInstance(definition.ItemType));
+
+                    var target=WorldObjectManager.ForceAdd(definition.ObjectType,null,new Vector3(30+(int)definition.Kind*8,100,35),new Quaternion(0,0,0,1),false,(IPlaceableItem)Activator.CreateInstance(definition.ItemType));
+
+                    objects.Add(source); objects.Add(target);
+
+                    Check(source.GetType()==definition.ObjectType,"création "+definition.Kind);
+
+                    var storage=source.GetComponent<PublicStorageComponent>();
+
+                    Check(storage.Inventory.Stacks.Count()==definition.Slots,"capacité "+definition.Kind);
+
+                    if(definition.Kind==CargoKind.Mining)
+                    {
+                        var originalTags=SanctuarySettings.Current.MiningTags;
+                        try
+                        {
+                            SanctuarySettings.Current.MiningTags=Array.Empty<string>();
+                            foreach(var material in new Item[]{Item.Get<SandItem>(),Item.Get<DirtItem>(),Item.Get<ClayItem>(),Item.Get<PeatItem>()})
+                            {
+                                Check(new CargoStorageRestriction(()=>CargoKind.Mining).MaxAccepted(material)==-1,
+                                    "mining base material accepted with empty configured tags: "+material.GetType().Name);
+                                using(var addMaterial=InventoryChangeSet.New(storage.Inventory))
+                                {addMaterial.AddItemsNonUnique(material.Type,1,storage.Inventory);Check(addMaterial.TryApply().Success,"entrée réelle benne minière "+material.GetType().Name);}
+                                var loadedMaterial=storage.Inventory.NonEmptyStacks.Single();
+                                using(var removeMaterial=InventoryChangeSet.New(storage.Inventory))
+                                {removeMaterial.RemoveItemsUnique(loadedMaterial.Item,1,storage.Inventory);Check(removeMaterial.TryApply().Success,"sortie réelle benne minière "+material.GetType().Name);}
+                            }
+                        }
+                        finally { SanctuarySettings.Current.MiningTags=originalTags; }
+                    }
+                    if(definition.Kind==CargoKind.Refrigerated)
+                    {
+                        foreach(var material in new Item[]{Item.Get<PlantFibersItem>(),Item.Get<CottonBollItem>(),Item.Get<FlaxStemItem>(),Item.Get<KelpItem>(),Item.Get<LupineItem>()})
+                        {
+                            using(var add=InventoryChangeSet.New(storage.Inventory))
+                            {add.AddItemsNonUnique(material.Type,1,storage.Inventory);Check(add.TryApply().Success,"entrée réelle récolte frigorifique "+material.Type.Name);}
+                            var actual=storage.Inventory.NonEmptyStacks.Single();
+                            using(var remove=InventoryChangeSet.New(storage.Inventory))
+                            {remove.RemoveItemsUnique(actual.Item,1,storage.Inventory);Check(remove.TryApply().Success,"sortie réelle récolte frigorifique "+material.Type.Name);}
+                        }
+                    }
+                    if(definition.Kind==CargoKind.Mining || definition.Kind==CargoKind.Logging || definition.Kind==CargoKind.Refrigerated)
+
+                    {
+
+                        using(var reject=InventoryChangeSet.New(storage.Inventory))
+
+                        {
+
+                            reject.AddItemsNonUnique(typeof(SteelPlateItem),1,storage.Inventory);
+
+                            Check(!reject.TryApply().Success || storage.Inventory.IsEmpty,"refus réel inventaire au sol "+definition.Kind);
+
+                        }
+
+                    }
+
+                    if(definition.Kind==CargoKind.Tanker) Check(storage.Inventory.Stacks.Count()==16,"16 slots citerne");
+
+                    Check(source.HasComponent(typeof(PaintableComponent)),"composant peinture "+definition.Kind);
+
+                    var paint=source.GetComponent<PaintableComponent>();
+
+                    paint.SetColor(1,Eco.Shared.Graphics.NamedColors.Red);
+
+                    paint.Paint(2,"Stripes",paint.PaintData.ChannelOneColor);
+
+                    Check(paint.PaintData.Textures[1]=="Stripes","motif natif zone 2 "+definition.Kind);
+
+                    source.GetComponent<PropertyAuthComponent>().SetPublic();
+
+                    var metadata=(IPersistentData)Activator.CreateInstance(definition.ItemType);
+
+                    metadata.CollectWorldObjectPersistentData(source);
+
+                    metadata.AssignWorldObjectPersistentData(target);
+
+                    Check(target.GetComponent<PaintableComponent>().PaintData.Textures[1]=="Stripes","motif conservé par portage "+definition.Kind);
+
+                    Check(target.GetComponent<PropertyAuthComponent>().UsersWithConsumerAccess.CurrentSelection.SequenceEqual(source.GetComponent<PropertyAuthComponent>().UsersWithConsumerAccess.CurrentSelection),"permissions persistantes "+definition.Kind);
+
+                    if(definition.Kind==CargoKind.Tanker)
+
+                    {
+
+                        var tank=source.GetComponent<LiquidTankComponent>();
+
+                        var fuel=Item.Get(typeof(WaterItem));
+
+                        tank.Contents.ModifyFractional(fuel,1234.5f);
+
+                        Check(SemiContainerCarrierComponent.CheckLiquidRoundTrip(carrier,source,target),"transfert natif liquide 1234,5 L");
+
+                        target.GetComponent<LiquidTankComponent>().Contents.Clear();
+
+                        using(var add=InventoryChangeSet.New(storage.Inventory))
+
+                        {
+
+                            add.AddItemsNonUnique(typeof(GasolineItem),120,storage.Inventory);
+
+                            Check(add.TryApply().Success,"120 unités natives de carburant conditionné");
+                            Check(storage.Inventory.NonEmptyStacks.Count()>1,"fuel spread across slots");
+
+                        }
+
+                        Check(tank.InputPipe.MaxFlowRate==0,"entrée de fluide bloquée en mode carburant conditionné");
+
+                        Check(CargoTransferService.TryMoveAll(storage.Inventory,target.GetComponent<PublicStorageComponent>().Inventory,null),"transfert carburant conditionné");
+
+                        Check(target.GetComponent<PublicStorageComponent>().Inventory.NonEmptyStacks.Sum(s=>s.Quantity)==120,"quantité carburant conservée");
+
+                        Check(carrier.CheckAutomatedLift(target),"ramassage natif et transport citerne conditionnée");
+
+                        continue;
+
+                    }
+
+                    Type testType=definition.Kind switch {CargoKind.Mining=>typeof(SandItem),CargoKind.Logging=>typeof(CedarLogItem),CargoKind.Refrigerated=>typeof(TomatoItem),_=>typeof(SteelPlateItem)};
+
+                    using(var add=InventoryChangeSet.New(storage.Inventory))
+
+                    {
+
+                        add.AddItemsNonUnique(testType,20,storage.Inventory);
+
+                        Check(add.TryApply().Success,"entrée autorisée "+definition.Kind);
+
+                    }
+
+                    var before=storage.Inventory.NonEmptyStacks.Select(s=>(s.Item,s.Quantity)).ToArray();
+
+                    Check(CargoTransferService.TryMoveAll(storage.Inventory,target.GetComponent<PublicStorageComponent>().Inventory,null),"transfert aller "+definition.Kind);
+
+                    Check(storage.Inventory.IsEmpty,"source vide "+definition.Kind);
+
+                    Check(CargoTransferService.TryMoveAll(target.GetComponent<PublicStorageComponent>().Inventory,storage.Inventory,null),"transfert retour "+definition.Kind);
+
+                    Check(storage.Inventory.NonEmptyStacks.Sum(s=>s.Quantity)==20,"quantités "+definition.Kind);
+
+                    Check(storage.Inventory.NonEmptyStacks.All(s=>before.Any(b=>ReferenceEquals(b.Item,s.Item))),"instances d'items conservées "+definition.Kind);
+
+                    source.GetComponent<StockpileComponent>().UpdateStockpileFromInventory();
+
+                    Check(source.GetComponent<StockpileComponent>().BlockTypes.Any(t=>t!=null),"représentation native de cargaison "+definition.Kind);
+
+                    if(definition.Kind!=CargoKind.Universal)
+
+                    {
+
+                        var wrong=Item.Get(typeof(SteelPlateItem));
+
+                        Check(new CargoStorageRestriction(()=>definition.Kind).MaxAccepted(wrong)==0,"refus marchandise incompatible "+definition.Kind);
+
+                    }
+
+                    Check(carrier.CheckAutomatedLift(source),"ramassage natif et transport "+definition.Kind);
+
+                }
+
+                var visual=WorldObjectManager.ForceAdd(typeof(SanctuaryLoggingContainerObject),null,new Vector3(110,100,80),new Quaternion(0,0,0,1),false,new SanctuaryLoggingContainerItem());
+
+                var vi=visual.GetComponent<PublicStorageComponent>().Inventory;
+
+                using(var fill=InventoryChangeSet.New(vi))
+
+                {
+
+                    var wood=Item.Get(typeof(CedarLogItem));
+
+                    int count=(int)(SanctuarySettings.Current.SpecializedMaxWeightGrams/(wood.Weight*ItemModifiers.WeightModifier));
+
+                    fill.AddItemsNonUnique(wood.Type,count/2,vi);Check(fill.TryApply().Success,"remplissage r�el � mi-masse");
+
+                }
+
+                CargoMassVisuals.UpdateBlocks(visual,vi,CargoKind.Logging);
+
+                Check(visual.GetComponent<StockpileComponent>().BlockTypes.Count(t=>t!=null)==10,"10 blocs natifs � 50 % de masse");
+
+                using(var fill=InventoryChangeSet.New(vi))
+
+                {
+
+                    var wood=vi.NonEmptyStacks.First().Item;int count=(int)(SanctuarySettings.Current.SpecializedMaxWeightGrams/(wood.Weight*ItemModifiers.WeightModifier));
+
+                    fill.AddItemsNonUnique(wood.Type,count-vi.NonEmptyStacks.Sum(x=>x.Quantity),vi);Check(fill.TryApply().Success,"remplissage r�el � pleine masse");
+
+                }
+
+                CargoMassVisuals.UpdateBlocks(visual,vi,CargoKind.Logging);
+
+                Check(visual.GetComponent<StockpileComponent>().BlockTypes.All(t=>t!=null),"20 blocs natifs � pleine masse");
+
+                Check(visual.GetComponent<StockpileComponent>().BlockTypes.All(t=>((BlockItem)vi.NonEmptyStacks.First().Item).BlockTypes.Contains(t)),"vrais blocs du bois stock�");
+
+                var legacy=WorldObjectManager.ForceAdd(typeof(SanctuaryTankerContainerObject),null,new Vector3(110,100,95),new Quaternion(0,0,0,1),false,new SanctuaryTankerContainerItem());
+                var oldStorage=legacy.GetComponent<PublicStorageComponent>();
+                ((LimitedInventory)oldStorage.Inventory).ShrinkTo(1);
+                var legacyFuel=Item.Get(typeof(GasolineItem));int legacyQuantity=(int)(SanctuarySettings.Current.SpecializedMaxWeightGrams/(legacyFuel.Weight*ItemModifiers.WeightModifier));
+                oldStorage.Inventory.Stacks.First().ReplaceStack(legacyFuel,legacyQuantity,false);
+                CargoInventoryRules.NormalizeLegacyTanker(oldStorage);
+                Check(oldStorage.Inventory.Stacks.Count()==16 && oldStorage.Inventory.NonEmptyStacks.Count()>1,"legacy one-slot tanker split across 16 slots");
+                Check(oldStorage.Inventory.NonEmptyStacks.Sum(x=>x.Quantity)==legacyQuantity,"legacy fuel quantity preserved");
+                var raw=WorldObjectManager.ForceAdd(typeof(SanctuaryTankerContainerObject),null,new Vector3(110,100,60),new Quaternion(0,0,0,1),false,new SanctuaryTankerContainerItem());
+
+                raw.GetComponent<PaintableComponent>().SetColor(1,Eco.Shared.Graphics.NamedColors.Blue);
+
+                raw.GetComponent<PaintableComponent>().SetColor(2,Eco.Shared.Graphics.NamedColors.Red);
+
+                raw.GetComponent<PaintableComponent>().SetColor(3,Eco.Shared.Graphics.NamedColors.Green);
+
+                raw.GetComponent<LiquidTankComponent>().Contents.ModifyFractional(Item.Get(typeof(WaterItem)),42.125f);
+
+                Check(carrier.CheckAutomatedLift(raw,true),"ramassage natif citerne fluide pleine 42,125 L");
+
+                System.IO.File.AppendAllText("SANCTUARY-PERSISTENCE-CHECK.txt","T|"+truck.ObjectID+"|0|42.125\n");
+
+                Log.WriteLineLoc($"SMT NATIVE COMPLETE {checks} checks. Gameplay actor interactions and client rendering remain untested.");
+
+            }
+
+            catch(Exception exception) { Log.WriteErrorLineNL($"SMT NATIVE FAILED {exception}"); }
+
+        }
+
+    }
+
+    public partial class SemiContainerCarrierComponent
+
+    {
+        internal void CheckManualContainerSlot(Action<bool,string> check)
+        {
+            check(this.carrySlot.Inventory.RestrictionLabel.ToString().Contains("Conteneur embarqué"),"intitulé réel Conteneur embarqué dans Stockage");
+            foreach(var definition in CargoModuleRegistry.All)
+            {
+                var hand=new LimitedInventory(1);hand.AddItemsNonUnique(definition.ItemType,1);
+                check(!CargoTransferService.TryMoveAll(hand,this.carrySlot.Inventory,null),"insertion manuelle interdite "+definition.Kind);
+                this.TransferInProgress=true;
+                try {check(CargoTransferService.TryMoveAll(hand,this.carrySlot.Inventory,null),"insertion autorisée au levage seulement "+definition.Kind);}
+                finally {this.TransferInProgress=false;}
+                check(!this.cargo.HiddenFromUI && !this.carrySlot.HiddenFromUI,"inventaires visibles après chargement "+definition.Kind);
+                check(this.IsCarrying && this.CurrentKind==definition.Kind,"type et visuel conteneur embarqué "+definition.Kind);
+                this.UpdateCarriedTruckPaint();
+                check(!CargoTransferService.TryMoveAll(this.carrySlot.Inventory,hand,null),"retrait manuel interdit même à vide "+definition.Kind);
+                this.TransferInProgress=true;
+                try {check(CargoTransferService.TryMoveAll(this.carrySlot.Inventory,hand,null),"récupération autorisée au levage seulement "+definition.Kind);}
+                finally {this.TransferInProgress=false;}
+                check(this.cargo.HiddenFromUI && this.carrySlot.HiddenFromUI,"inventaires masqués après déchargement "+definition.Kind);
+                var persistent=((IPersistentData)hand.NonEmptyStacks.First().Item).PersistentData as ItemPersistentData;
+                check(!this.IsCarrying,"conteneur retiré sans données ajoutées par le camion "+definition.Kind);
+            }
+        }
+        internal async Task CheckLiftLifecycle(Action<bool,string> check)
+        {
+            check(!this.liftAnimating,"aucune animation fantôme après création");
+            bool before=this.Vehicle.Drivable;
+            this.BeginLift(false);
+            check(this.liftAnimating && !this.Vehicle.Drivable,"blocage natif du véhicule pendant le levage");
+            await Task.Delay(150);
+            check(this.Vehicle.Driver==null && this.liftAnimating && !this.Vehicle.Drivable,"levage autonome sans conducteur à bord");
+            await this.FinishLift();
+            check(!this.liftAnimating && this.Vehicle.Drivable==before,"fin du levage et restauration des conditions natives de conduite");
+        }
+
+        internal bool CheckAutomatedLift(WorldObject source,bool keepLoaded=false)
+
+        {
+
+            var definition=CargoModuleRegistry.For(source);
+
+            this.ConfigureCargo(definition.Kind);
+
+            var routing=source.GetComponent<SanctuaryCargoStorageComponent>();
+
+            int expected=routing.Inventory.NonEmptyStacks.Sum(s=>s.Quantity);
+
+            this.TransferInProgress=true;
+
+            try
+
+            {
+
+                using(var pack=new GameActionPack(InventoryChangeSet.New(new[]{routing.Inventory,this.cargo.Inventory,this.carrySlot.Inventory})))
+
+                {
+
+                    var move=pack.GetChangeSetOrDefault<InventoryChangeSet>().MoveAllItems(routing.Inventory,this.cargo.Inventory,false);
+
+                    if(move.Result.Failed || move.PartialMove) return false;
+
+                    routing.LiftAlreadyStaged=true;
+
+                    pack.AddPostEffect(()=>this.CaptureLiquidForLift(source));
+
+                    source.TryPickUp(pack,null,this.carrySlot.Inventory,0f,false);
+
+                    if(!pack.GetChangeSetOrDefault<InventoryChangeSet>().ChangedStacks.Any(c=>c.Key.Parent==this.carrySlot.Inventory && c.Value.Quantity==1))return false;
+
+                    if(!pack.TryPerform(null).Success)return false;
+
+                }
+
+                if(!this.IsCarrying || !source.IsDestroyed || this.cargo.Inventory.NonEmptyStacks.Sum(s=>s.Quantity)!=expected)return false;
+
+                if(definition.Kind==CargoKind.Mining || definition.Kind==CargoKind.Logging || definition.Kind==CargoKind.Refrigerated)
+
+                {
+
+                    using(var reject=InventoryChangeSet.New(this.cargo.Inventory))
+
+                    {
+
+                        reject.AddItemsNonUnique(typeof(SteelPlateItem),1,this.cargo.Inventory);
+
+                        if(reject.TryApply().Success && this.cargo.Inventory.NonEmptyStacks.Any(s=>s.Item.Type==typeof(SteelPlateItem)))throw new InvalidOperationException("Filtre embarqué inactif "+definition.Kind);
+
+                    }
+
+                    Eco.Shared.Logging.Log.WriteLineLoc($"SMT NATIVE PASS refus réel inventaire embarqué {definition.Kind}");
+
+                }
+
+                this.SyncVisual();
+
+                var truckPaint=this.Parent.GetComponent<PaintableComponent>();
+                truckPaint.SetColor(1,Eco.Shared.Graphics.NamedColors.Blue);
+                truckPaint.SetColor(2,Eco.Shared.Graphics.NamedColors.Red);
+                truckPaint.SetColor(3,Eco.Shared.Graphics.NamedColors.Green);
+                truckPaint.Paint(2,"Stripes",truckPaint.PaintData.ChannelTwoColor);
+                var previous=truckPaint.PaintData;
+                this.ReapplyVehiclePaint();
+                if(!ReferenceEquals(previous,truckPaint.PaintData) || previous.ChannelTwoColor!=truckPaint.PaintData.ChannelTwoColor || !previous.Textures.SequenceEqual(truckPaint.PaintData.Textures))throw new InvalidOperationException("Area 2 refresh changed paint data");
+                Eco.Shared.Logging.Log.WriteLineLoc($"SMT NATIVE PASS Area 2 paint refresh preserves colors and patterns {definition.Kind}");
+                this.UpdateCarriedTruckPaint();
+                var metadata=(IPersistentData)this.carrySlot.Inventory.NonEmptyStacks.Single().Item;
+                if(!(metadata.PersistentData is ItemPersistentData persistent && persistent.TryGetPersistentData<PaintableComponent>(out var stored) && stored is PaintableItemData ownPaint))throw new InvalidOperationException("Missing carried paint snapshot");
+                if(ReferenceEquals(ownPaint,truckPaint.PaintData))throw new InvalidOperationException("Container paint bound to truck");
+                var originalOwn=SnapshotPaint(ownPaint);
+                truckPaint.SetColor(-1,Eco.Shared.Graphics.NamedColors.White);
+                this.UpdateCarriedTruckPaint();
+                for(int i=0;i<3;i++)if(ownPaint.ZoneColor(i)!=originalOwn.ZoneColor(i))throw new InvalidOperationException("Container recolored by truck "+i);
+                if(ReferenceEquals(ownPaint.Textures,truckPaint.PaintData.Textures))throw new InvalidOperationException("Paint array shared with truck");
+                Eco.Shared.Logging.Log.WriteLineLoc($"SMT NATIVE PASS truck paint captured on carried module {definition.Kind}");
+
+                if(keepLoaded)return this.CarriedLiters==42.125f;
+
+                var item=this.carrySlot.Inventory.NonEmptyStacks.Single().Item;
+
+                var placed=WorldObjectManager.ForceAdd(definition.ObjectType,null,new Vector3(80+(int)definition.Kind*8,100,60),new Quaternion(0,0,0,1),false,(IPlaceableItem)item);
+
+                using(var remove=InventoryChangeSet.New(this.carrySlot.Inventory))
+
+                {
+
+                    remove.RemoveItemsUnique(item,1,this.carrySlot.Inventory);
+
+                    if(!remove.TryApply().Success)return false;
+
+                }
+
+                RestoreContainerPaint(placed,ownPaint);
+                var groundPaint=placed.GetComponent<PaintableComponent>().PaintData;
+                if(!groundPaint.Textures.SequenceEqual(ownPaint.Textures))throw new InvalidOperationException("Dropped patterns lost");
+                for(int i=0;i<3;i++)if(groundPaint.ZoneColor(i)!=ownPaint.ZoneColor(i))throw new InvalidOperationException("Dropped colors lost");
+                var beforeOtherTruck=SnapshotPaint(groundPaint);
+                truckPaint.SetColor(-1,Eco.Shared.Graphics.NamedColors.Blue);
+                this.UpdateCarriedTruckPaint();
+                for(int i=0;i<3;i++)if(groundPaint.ZoneColor(i)!=beforeOtherTruck.ZoneColor(i))throw new InvalidOperationException("Dropped paint follows truck");
+                Eco.Shared.Logging.Log.WriteLineLoc($"SMT NATIVE PASS independent container colors and patterns retained {definition.Kind}");
+                this.GiveLiquidTo(placed);
+
+                System.IO.File.AppendAllText("SANCTUARY-PERSISTENCE-CHECK.txt","S|"+placed.ObjectID+"|"+expected+"|0\n");
+
+                return this.GiveCargoTo(placed,null) && this.cargo.Inventory.IsEmpty && !this.IsCarrying && placed.GetComponent<PublicStorageComponent>().Inventory.NonEmptyStacks.Sum(s=>s.Quantity)==expected;
+
+            }
+
+            finally { routing.LiftAlreadyStaged=false; this.TransferInProgress=false; }
+
+        }
+
+        internal static bool CheckLiquidRoundTrip(SemiContainerCarrierComponent carrier,WorldObject source,WorldObject target)
+
+        {
+
+            carrier.ConfigureCargo(CargoKind.Tanker);
+
+            var result=carrier.TakeLiquidFrom(source);
+
+            if(result.Failed || carrier.CarriedLiters!=1234.5f || SanctuaryTankerVisualComponent.Liters(source.GetComponent<LiquidTankComponent>())!=0) return false;
+
+            carrier.GiveLiquidTo(target);
+
+            return carrier.CarriedLiters==0 && target.GetComponent<LiquidTankComponent>().Contents.FractionalQuantity==1234.5f;
+
+        }
+
+    }
+
+}

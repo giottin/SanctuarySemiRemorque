@@ -1,0 +1,21 @@
+name: Bug / Problème
+description: Report a reproducible mod problem / Signaler un problème reproductible
+title: "[Bug] "
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Mod, Eco server and client versions / Versions du mod et d’Eco
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, expected and actual behavior / Étapes, résultat attendu et observé
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized log excerpt / Extrait de log anonymisé
+      description: Remove tokens, passwords, player identifiers, server IPs and save files. Do not upload a full dump publicly.

@@ -1,0 +1,9 @@
+{
+  "version": "0.4.4",
+  "license_proposal": "MIT",
+  "binary_redistribution_approved": false,
+  "eco_tested": "0.14.3.0 beta release-1129",
+  "public_binary_available": false,
+  "license_status": "Existing MIT license retained unchanged in substance; no new license selected.",
+  "license_retained": true
+}

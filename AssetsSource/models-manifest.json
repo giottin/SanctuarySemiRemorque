@@ -1,0 +1,97 @@
+[
+  {
+    "kind": "universal",
+    "boundsBlender": {
+      "min": [
+        -1.0699999332427979,
+        -2.549999952316284,
+        0.0
+      ],
+      "max": [
+        1.0699999332427979,
+        2.5399999618530273,
+        2.1675000190734863
+      ]
+    },
+    "triangles": 1140,
+    "materials": 3,
+    "provenance": "Original procedural model; Semi Truck collider envelope only",
+    "status": "Not validated in Eco"
+  },
+  {
+    "kind": "mining",
+    "boundsBlender": {
+      "min": [
+        -1.0700000524520874,
+        -2.5399999618530273,
+        0.0
+      ],
+      "max": [
+        1.0700000524520874,
+        2.5399999618530273,
+        2.1675000190734863
+      ]
+    },
+    "triangles": 564,
+    "materials": 3,
+    "provenance": "Original procedural model; Semi Truck collider envelope only",
+    "status": "Not validated in Eco"
+  },
+  {
+    "kind": "logging",
+    "boundsBlender": {
+      "min": [
+        -1.0700000524520874,
+        -2.5299999713897705,
+        0.0
+      ],
+      "max": [
+        1.0700000524520874,
+        2.5299999713897705,
+        2.1675000190734863
+      ]
+    },
+    "triangles": 576,
+    "materials": 3,
+    "provenance": "Original procedural model; Semi Truck collider envelope only",
+    "status": "Not validated in Eco"
+  },
+  {
+    "kind": "refrigerated",
+    "boundsBlender": {
+      "min": [
+        -1.0699999332427979,
+        -2.549999952316284,
+        0.0
+      ],
+      "max": [
+        1.0699999332427979,
+        2.5374999046325684,
+        2.1675000190734863
+      ]
+    },
+    "triangles": 3292,
+    "materials": 3,
+    "provenance": "Original procedural model; Semi Truck collider envelope only",
+    "status": "Not validated in Eco"
+  },
+  {
+    "kind": "tanker",
+    "boundsBlender": {
+      "min": [
+        -1.059999942779541,
+        -2.5,
+        0.0
+      ],
+      "max": [
+        1.059999942779541,
+        2.5299999713897705,
+        2.1675000190734863
+      ]
+    },
+    "triangles": 2104,
+    "materials": 3,
+    "provenance": "Original procedural model; Semi Truck collider envelope only",
+    "status": "Not validated in Eco"
+  }
+]
