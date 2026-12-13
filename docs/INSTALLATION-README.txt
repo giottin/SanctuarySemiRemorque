@@ -1,23 +1,40 @@
-SANCTUARY SEMI-REMORQUE — VERSION 0.4.4
+SANCTUARY SEMI-REMORQUE — 0.4.4
+Eco 14.3 — release-1129
 
-INSTALLATION
+FRANÇAIS — INSTALLATION
 1. Arrêter le serveur Eco et sauvegarder le monde.
-2. Copier le dossier Mods de cette archive à la racine du serveur.
+2. Extraire cette archive, puis copier son dossier Mods à la racine du serveur.
    Résultat : Mods/UserCode/SanctuaryModularTruck/
-   En mise à jour, remplacer le dossier complet de l’ancien mod.
+   En mise à jour : remplacer le dossier complet de l’ancien mod.
    Conserver Configs et les sauvegardes.
 3. Redémarrer le serveur puis le jeu.
 
-Eco requis : 14.3, release-1129.
-Ne pas installer le Semi Truck d’origine en parallèle.
 Rien à copier dans le dossier du jeu client.
+Ne pas installer le Semi Truck d’origine en parallèle.
+Aucun Unity, Blender ou SDK à installer sur le serveur.
 
-Documentation : https://github.com/sanctuaryeco/SanctuarySemiRemorque
+ENGLISH — INSTALLATION
+1. Stop the Eco server and back up the world.
+2. Extract this archive and copy its Mods folder into the server root.
+   Expected path: Mods/UserCode/SanctuaryModularTruck/
+   For updates, replace the entire previous mod folder.
+   Keep Configs and world saves.
+3. Restart the server, then the game.
 
-MENTIONS OBLIGATOIRES DU CODE
-Les assets Eco restent la propriété de Strange Loop Games ; ils ne sont pas
-couverts par la licence du code ci-dessous. Le présent paquet est réservé à
-l’usage autorisé du propriétaire, sans autorisation de diffusion publique.
+Do not copy files into the game client directory.
+Do not install the original Semi Truck alongside this mod.
+No Unity, Blender or SDK installation is required on the server.
+
+Documentation / Support:
+https://github.com/sanctuaryeco/SanctuarySemiRemorque
+
+MENTIONS OBLIGATOIRES / REQUIRED NOTICES
+Code : Sanctuary contributors et Lohseph (Semi Truck d’origine), licence MIT.
+Eco assets remain owned by Strange Loop Games and are not licensed by MIT.
+This installer is restricted to authorized repository users; public asset
+redistribution has not been established. / Cet installateur est réservé aux
+utilisateurs autorisés du dépôt ; les droits de diffusion publique des assets
+ne sont pas établis.
 
 MIT License
 
