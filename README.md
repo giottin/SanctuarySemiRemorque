@@ -2,11 +2,11 @@
 
 **English · [Français](README.fr.md)**
 
-![Version](https://img.shields.io/badge/version-0.4.4-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/giottin/Sanctuary-Semi-Remorque/actions/workflows/validate.yml/badge.svg)](https://github.com/giottin/Sanctuary-Semi-Remorque/actions/workflows/validate.yml)
+![Version](https://img.shields.io/badge/version-0.4.4-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
 
-An Eco mod for moving full, reusable containers with an integrated loading truck. Sanctuary is the shared identity of this account’s Eco projects: a practical transport extension for players, with configurable capacities and recovery protections for administrators. Version **0.4.4** targets **Eco 0.14.3.0 beta release-1129**.
+An Eco mod for moving full, reusable containers with an integrated loading truck. Sanctuary is the shared identity of these Eco projects: a practical transport extension for players, with configurable capacities and recovery protections for administrators. Version **0.4.4** targets **Eco 0.14.3.0 beta release-1129**.
 
-**This public repository distributes the complete server source, original procedural asset sources and build tools. It does not redistribute the current game-derived client bundle. The source release is not an installable mod ZIP.** See [asset rights](THIRD_PARTY_NOTICES.md) and [releases](https://github.com/giottin/Sanctuary-Semi-Remorque/releases).
+**This public repository distributes the complete server source, original procedural asset sources and build tools. It does not redistribute the current game-derived client bundle. The source release is not an installable mod ZIP.** See [asset rights](THIRD_PARTY_NOTICES.md) and [releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases).
 
 ## Contents
 
@@ -43,7 +43,7 @@ The truck item weighs 25 kg in inventory. Its tooltip includes an 8 × 3 × 4 m 
 
 ## Installation
 
-Use the [releases page](https://github.com/giottin/Sanctuary-Semi-Remorque/releases), and distinguish **Source** archives from an authorized **installable** build. No public installable bundle is currently supplied while asset rights are unresolved.
+Use the [releases page](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases), and distinguish **Source** archives from an authorized **installable** build. No public installable bundle is currently supplied while asset rights are unresolved.
 
 With a legitimately obtained matching installable archive: stop/back up the server, extract the archive and copy `Mods/UserCode/SanctuaryModularTruck` into the server’s `Mods/UserCode`. Keep the `.unity3d` and all 16 C# files; do not copy Tests, Tools or References. Restart server/client, inspect startup logs and test on a copied world. Eco distributes client data automatically. Updates replace the whole mod folder while preserving Configs and saves. Before uninstalling, empty/drain/unload and remove every mod object/item from the saved world, then stop/back up and remove the mod.
 
@@ -56,8 +56,8 @@ The [complete administrator guide](docs/en/installation.md) covers download choi
 ## Build from source
 
 ```powershell
-git clone https://github.com/giottin/Sanctuary-Semi-Remorque.git
-cd Sanctuary-Semi-Remorque
+git clone https://github.com/sanctuaryeco/SanctuarySemiRemorque.git
+cd SanctuarySemiRemorque
 python -m pip install -r requirements-dev.txt --target Build/python-libs
 ./Tools/prepare-local.ps1 -EcoServer '<Eco server directory>' -EcoClient '<Eco client directory>' -SemiTruckArchive '<original Semi Truck ZIP>'
 ./Tools/compile-server.ps1 -Assemblies ./References/Server143
@@ -70,9 +70,9 @@ CI checks source hygiene, portable core tests and source packaging. Proprietary 
 
 ## Support and contributions
 
-Use [issues](https://github.com/giottin/Sanctuary-Semi-Remorque/issues) for reproducible bugs or feature requests and [pull requests](https://github.com/giottin/Sanctuary-Semi-Remorque/pulls) for focused changes. Include mod/server/client versions, reproduction steps and sanitized logs; never publish credentials, full saves or raw dumps. Follow [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md). New assets need provenance and a license; saved identifiers and managed client schemas require care.
+Use [issues](https://github.com/sanctuaryeco/SanctuarySemiRemorque/issues) for reproducible bugs or feature requests and [pull requests](https://github.com/sanctuaryeco/SanctuarySemiRemorque/pulls) for focused changes. Include mod/server/client versions, reproduction steps and sanitized logs; never publish credentials, full saves or raw dumps. Follow [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md). New assets need provenance and a license; saved identifiers and managed client schemas require care.
 
-Related projects on this same account: [SanctuaryHalloween](https://github.com/giottin/SanctuaryHalloween) and [SanctuaryTalents](https://github.com/giottin/SanctuaryTalents) (access depends on that repository’s visibility). They are separate projects, not dependencies, and were not recreated or changed for this publication.
+Related Sanctuary projects: [SanctuaryHalloween](https://github.com/giottin/SanctuaryHalloween) and [SanctuaryTalents](https://github.com/giottin/SanctuaryTalents) (access depends on that repository’s visibility). They are separate projects, not dependencies, and were not recreated or changed for this publication.
 
 ## Credits and license
 

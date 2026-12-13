@@ -2,7 +2,7 @@
 
 [English](../en/installation.md)
 
-**État de la distribution publique :** la release de sources s’adresse aux développeurs. Le bundle client fonctionnel contient des assets tiers dont la redistribution publique n’est pas établie ; il est volontairement absent. Le ZIP de sources seul n’est pas un mod installable. Utiliser uniquement une archive installable de la bonne version obtenue légalement, ou une reconstruction locale avec les dépendances autorisées. La [page des releases](https://github.com/giottin/Sanctuary-Semi-Remorque/releases) distingue les sources et les archives installables.
+**État de la distribution publique :** la release de sources s’adresse aux développeurs. Le bundle client fonctionnel contient des assets tiers dont la redistribution publique n’est pas établie ; il est volontairement absent. Le ZIP de sources seul n’est pas un mod installable. Utiliser uniquement une archive installable de la bonne version obtenue légalement, ou une reconstruction locale avec les dépendances autorisées. La [page des releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases) distingue les sources et les archives installables.
 
 1. Vérifier que serveur et client Eco sont en **0.14.3.0 beta release-1129**. Les autres versions ne sont pas certifiées.
 2. Arrêter le serveur ; sauvegarder le monde, `Mods` et `Configs`.

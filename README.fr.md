@@ -2,11 +2,11 @@
 
 **Français · [English](README.md)**
 
-![Version](https://img.shields.io/badge/version-0.4.4-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/giottin/Sanctuary-Semi-Remorque/actions/workflows/validate.yml/badge.svg)](https://github.com/giottin/Sanctuary-Semi-Remorque/actions/workflows/validate.yml)
+![Version](https://img.shields.io/badge/version-0.4.4-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
 
-Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune des projets Eco de ce compte : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.4** cible **Eco 0.14.3.0 beta release-1129**.
+Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune de ces projets Eco : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.4** cible **Eco 0.14.3.0 beta release-1129**.
 
-**Ce dépôt public distribue l’intégralité des sources serveur, les sources procédurales originales des assets et les outils. Le bundle client actuel issu des assets du jeu n’est pas redistribué. La release de sources n’est pas un ZIP de mod installable.** Voir [les droits des assets](THIRD_PARTY_NOTICES.md) et [les releases](https://github.com/giottin/Sanctuary-Semi-Remorque/releases).
+**Ce dépôt public distribue l’intégralité des sources serveur, les sources procédurales originales des assets et les outils. Le bundle client actuel issu des assets du jeu n’est pas redistribué. La release de sources n’est pas un ZIP de mod installable.** Voir [les droits des assets](THIRD_PARTY_NOTICES.md) et [les releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases).
 
 ## Sommaire
 
@@ -43,7 +43,7 @@ L’item du camion pèse 25 kg en inventaire. Son infobulle indique un gabarit d
 
 ## Installation
 
-Utiliser [les releases](https://github.com/giottin/Sanctuary-Semi-Remorque/releases) et distinguer **Source** d’une archive **installable** autorisée. Aucun bundle installable public n’est fourni tant que les droits des assets restent incertains.
+Utiliser [les releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases) et distinguer **Source** d’une archive **installable** autorisée. Aucun bundle installable public n’est fourni tant que les droits des assets restent incertains.
 
 Avec une archive installable légitime de bonne version : arrêter/sauvegarder le serveur, extraire puis copier `Mods/UserCode/SanctuaryModularTruck` dans `Mods/UserCode` du serveur. Conserver le `.unity3d` et les 16 fichiers C# ; ne copier ni Tests, ni Tools, ni References. Redémarrer serveur/client, contrôler les logs et tester une copie du monde. Eco transmet automatiquement les données clients. Une mise à jour remplace le dossier complet en conservant Configs et les sauvegardes. Avant désinstallation, vider/déconnecter/décharger et retirer tous les objets/items du mod de la sauvegarde, puis arrêter/sauvegarder et retirer le mod.
 
@@ -56,8 +56,8 @@ Le [guide administrateur complet](docs/fr/installation.md) détaille le téléch
 ## Compilation depuis les sources
 
 ```powershell
-git clone https://github.com/giottin/Sanctuary-Semi-Remorque.git
-cd Sanctuary-Semi-Remorque
+git clone https://github.com/sanctuaryeco/SanctuarySemiRemorque.git
+cd SanctuarySemiRemorque
 python -m pip install -r requirements-dev.txt --target Build/python-libs
 ./Tools/prepare-local.ps1 -EcoServer '<Eco server directory>' -EcoClient '<Eco client directory>' -SemiTruckArchive '<original Semi Truck ZIP>'
 ./Tools/compile-server.ps1 -Assemblies ./References/Server143
@@ -70,9 +70,9 @@ La CI contrôle l’hygiène du dépôt, les tests autonomes et le paquet de sou
 
 ## Support et contributions
 
-Utiliser [les issues](https://github.com/giottin/Sanctuary-Semi-Remorque/issues) pour les bugs reproductibles et suggestions, et [les pull requests](https://github.com/giottin/Sanctuary-Semi-Remorque/pulls) pour des changements ciblés. Donner versions mod/serveur/client, étapes et extraits anonymisés ; ne jamais publier identifiants, sauvegardes complètes ou dumps bruts. Suivre [CONTRIBUTING](CONTRIBUTING.md) et [SECURITY](SECURITY.md). Tout nouvel asset demande provenance et licence ; identifiants sauvegardés et schémas gérés clients sont sensibles.
+Utiliser [les issues](https://github.com/sanctuaryeco/SanctuarySemiRemorque/issues) pour les bugs reproductibles et suggestions, et [les pull requests](https://github.com/sanctuaryeco/SanctuarySemiRemorque/pulls) pour des changements ciblés. Donner versions mod/serveur/client, étapes et extraits anonymisés ; ne jamais publier identifiants, sauvegardes complètes ou dumps bruts. Suivre [CONTRIBUTING](CONTRIBUTING.md) et [SECURITY](SECURITY.md). Tout nouvel asset demande provenance et licence ; identifiants sauvegardés et schémas gérés clients sont sensibles.
 
-Autres projets du même compte : [SanctuaryHalloween](https://github.com/giottin/SanctuaryHalloween) et [SanctuaryTalents](https://github.com/giottin/SanctuaryTalents), selon les droits d’accès/visibilité de ce dépôt. Ce sont des projets distincts, pas des dépendances ; ils n’ont été ni recréés ni modifiés pour cette publication.
+Autres projets Sanctuary : [SanctuaryHalloween](https://github.com/giottin/SanctuaryHalloween) et [SanctuaryTalents](https://github.com/giottin/SanctuaryTalents), selon les droits d’accès/visibilité de ce dépôt. Ce sont des projets distincts, pas des dépendances ; ils n’ont été ni recréés ni modifiés pour cette publication.
 
 ## Crédits et licence
 

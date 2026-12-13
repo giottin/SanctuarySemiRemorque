@@ -2,7 +2,7 @@
 
 [Français](../fr/installation.md)
 
-**Public release status:** the source release is for developers. The current working client bundle embeds third-party assets whose public redistribution is not cleared. It is intentionally absent. A source ZIP cannot be installed as a working mod by itself. Use a matching installable artifact only if supplied lawfully or reconstructed locally with authorized dependencies. The [releases page](https://github.com/giottin/Sanctuary-Semi-Remorque/releases) explicitly labels source versus installable artifacts.
+**Public release status:** the source release is for developers. The current working client bundle embeds third-party assets whose public redistribution is not cleared. It is intentionally absent. A source ZIP cannot be installed as a working mod by itself. Use a matching installable artifact only if supplied lawfully or reconstructed locally with authorized dependencies. The [releases page](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases) explicitly labels source versus installable artifacts.
 
 1. Confirm Eco server and client are **0.14.3.0 beta release-1129**. Other versions are not certified.
 2. Stop the server; back up the world, `Mods` and `Configs`.

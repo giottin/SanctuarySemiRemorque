@@ -12,7 +12,7 @@ Eco requis : 14.3, release-1129.
 Ne pas installer le Semi Truck d’origine en parallèle.
 Rien à copier dans le dossier du jeu client.
 
-Documentation : https://github.com/giottin/Sanctuary-Semi-Remorque
+Documentation : https://github.com/sanctuaryeco/SanctuarySemiRemorque
 
 MENTIONS OBLIGATOIRES DU CODE
 Les assets Eco restent la propriété de Strange Loop Games ; ils ne sont pas
