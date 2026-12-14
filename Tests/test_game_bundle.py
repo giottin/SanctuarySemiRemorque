@@ -282,6 +282,9 @@ class BundleTests(unittest.TestCase):
         animator=PPtr(**controller['liftAnimator'],assetsfile=self.shared).deref().read_typetree()
         sampler=PPtr(**animator['m_GameObject'],assetsfile=self.shared).deref().read_typetree()
         self.assertEqual(sampler['m_Name'],'SanctuaryNativeInputSampler')
+        control=PPtr(**animator['m_Controller'],assetsfile=self.shared).deref().read_typetree()
+        clips=[PPtr(**p,assetsfile=self.shared).deref().read_typetree() for p in control['m_AnimationClips']]
+        self.assertTrue(any(event['functionName']=='OnGrip' for clip in clips for event in clip['m_Events']))
         vehicle=self.shared.objects[348].read_typetree();index=vehicle['States'].index('SanctuaryLiftLocked')
         self.assertEqual(vehicle['OnStateDisabledEvents'][index]['m_PersistentCalls']['m_Calls'],[])
         for key,on in [('OnStateEnabledEvents',False)]:

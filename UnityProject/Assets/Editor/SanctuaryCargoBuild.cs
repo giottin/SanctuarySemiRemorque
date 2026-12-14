@@ -121,7 +121,7 @@ public static class SanctuaryCargoBuild
         {
             var clip=new AnimationClip{name=name,frameRate=30};
             AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("InputGrip",typeof(Transform),"m_LocalPosition.z"),AnimationCurve.Constant(0,6.266667f,-3.2f));
-            if(name=="Pickup")AnimationUtility.SetAnimationEvents(clip,new[]{new AnimationEvent{time=3.233333f,functionName="OnGripEvent"}});
+            if(name=="Pickup")AnimationUtility.SetAnimationEvents(clip,new[]{new AnimationEvent{time=3.233333f,functionName="OnGrip"}});
             AssetDatabase.CreateAsset(clip,"Assets/RearPlate/Input"+name+".anim");
             var state=inputController.layers[0].stateMachine.AddState(name);state.motion=clip;
             if(name=="Idle")inputController.layers[0].stateMachine.defaultState=state;
