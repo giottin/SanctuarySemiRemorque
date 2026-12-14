@@ -1,5 +1,13 @@
 ## 0.4.5 — 2026-12-14
 
+## 0.4.7
+
+- Replay the initial AnimatedStates snapshot through the existing native WorldObject callback, restoring the loaded pose, visibility and independent paint after reconnect/restart without waiting for a state delta.
+- Restore native separate pickup/setdown controls and Shift grid modifier. Native input components now reference installed Eco MonoScripts externally rather than embedding cloned definitions, and both components live on the integrated VehicleAttachment module.
+- Keep the 0.4.5/0.4.6 lift trajectory unchanged.
+- Analyze the new exit crash: access violation in lib_burst_generated.dll, preceded by ChunkBuilderState/CollectChunkCubesJob. This differs from the earlier script loading crash; attribution to Sanctuary is not established.
+
+
 ## 0.4.6
 
 - Hotfix for the 0.4.5 client connection crash: remove newly imported native client input components and the RPC adapter; restore the previous single load/unload control.

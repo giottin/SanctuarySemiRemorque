@@ -381,7 +381,7 @@ namespace Sanctuary.ModularTruck
         // Opts this module into the vehicle tool control, which is what puts the load /
         // unload key on the driver's control hints and lets a press reach the server.
         public override bool      UsesToolControl  => true;
-        public override LocString ToolControlLabel => Localizer.DoStr("Charger / déposer le stockage");
+        public override LocString ToolControlLabel => Localizer.DoStr("Charger le conteneur");
 
         public override IEnumerable<ComponentInstallation> ComponentsToInstall => new[]
         {
@@ -441,6 +441,8 @@ namespace Sanctuary.ModularTruck
                     c.PickupOffset  = new Vector3(1f, 0f, -3.2f);
                     c.SetdownOffset = new Vector3(1f, 0f, -3.2f);
                 }),
+            ComponentInstallation.For<PublicStorageComponent>(name: "SanctuaryNativeInput", configure: c => { c.Initialize(0); c.HiddenFromUI=true; }),
+            ComponentInstallation.For<DumpsterCarrierComponent>(name: "SanctuaryNativeInput"),
         };
     }
 
@@ -538,8 +540,7 @@ namespace Sanctuary.ModularTruck
             this.InitializeLift();
             this.SyncVisual();
 
-            if (this.Parent.GetComponent<ModularVehicleComponent>() is {} modular)
-                modular.Subscribe(nameof(ModularVehicleComponent.State), this.OnToolStateChanged);
+            SanctuaryNativeLiftInput.Install();
         }
 
         void SyncVisual() => this.SyncCargoVisuals();
@@ -550,20 +551,22 @@ namespace Sanctuary.ModularTruck
         public void ToggleContainerInteraction(Player player, InteractionTriggerInfo trigger, InteractionTarget target)
             => this.Toggle(player, fromSeat: false);
 
-        void OnToolStateChanged()
+        internal void NativePickup(Player player)
         {
-            var modular = this.Parent.GetComponent<ModularVehicleComponent>();
-            if (modular == null || modular.State == ModularVehicleToolState.Disabled) return;
+            if(this.IsCarrying) { player.MsgLocStr("Déposez le conteneur embarqué avant un nouveau chargement.",NotificationStyle.Error); return; }
+            this.Toggle(player,true);
+        }
 
-            // Momentary: drop straight back to Disabled so the next press registers as a
-            // fresh activation. This re-enters through the subscription and short-circuits
-            // on the line above, which is why it happens before any work is done.
-            modular.State = ModularVehicleToolState.Disabled;
-            modular.Changed(nameof(ModularVehicleComponent.State));
-
-            // The actor is the driver by construction - the tool control only exists for
-            // whoever is at the wheel.
-            if (this.Vehicle.Driver is { } driver) this.Toggle(driver, fromSeat: true);
+        internal void NativeSetdown(Player player,Vector3 position,Eco.Shared.Math.Quaternion rotation)
+        {
+            if(!this.IsCarrying) { player.MsgLocStr("Aucun stockage embarqué.",NotificationStyle.Error); return; }
+            if(!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z))return;
+            var forward=rotation.RotateVector(Vector3.UnitZ);
+            var up=rotation.RotateVector(Vector3.UnitY);
+            if(!float.IsFinite(forward.LengthSquared()) || MathF.Abs(forward.LengthSquared()-1)>0.01f || Vector3.Dot(up,Vector3.UnitY)<.999f)return;
+            var expected=World.GetWrappedWorldPosition(this.Parent.Position+this.Parent.Rotation.RotateVector(this.SetdownOffset));
+            if(World.WrappedDistance(expected,position)>2f) { player.MsgLocStr("Emplacement hors de portée du chargeur.",NotificationStyle.Error); return; }
+            this.Toggle(player,true,position,rotation);
         }
 
         async void Toggle(Player player, bool fromSeat,Vector3? setdownPosition=null,Eco.Shared.Math.Quaternion? setdownRotation=null)

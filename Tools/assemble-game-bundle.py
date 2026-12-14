@@ -547,8 +547,9 @@ if plate_preview:
     # Measured from the skinned rear beam, not its simplified collider: the
     # plate's back face at -.5625 meets the beam around y=.30..40.
     parent(root_named('SanctuaryRearPlate'),truckt,(.5,.37,-.58))
-    from native_lift_input import install_lift_lock
+    from native_lift_input import install_lift_lock, install_native_input
     install_lift_lock(globals())
+    install_native_input(globals())
 if lift_preview:
     rig=root_named('SanctuaryLiftRig');parent(rig,truckt)
     anchor=root_named('SanctuaryCargoGrip')
@@ -578,6 +579,18 @@ else:
 for obj in list(target.objects.values()):
     if obj.type.name=='WheelCollider':
         wheel=data(obj.path_id);wheel['m_Radius']=.361;save(obj.path_id,wheel)
+# Eco's initial snapshot is bound separately from AnimatedStates deltas.
+# Replay the snapshot through the existing native WorldObject implementation.
+# Override only initial enabled events (empty on the source truck); regular
+# enabled/driving behavior and all animation trajectories remain unchanged.
+vehicle=data(348)
+vehicle['OverrideInitEnabled']=1
+vehicle['OnInitialState']['m_PersistentCalls']['m_Calls'].append({
+    'm_Target':ptr(348),'m_TargetAssemblyTypeName':'Vehicle, Eco.Client',
+    'm_MethodName':'UpdateAnimatedStates','m_Mode':1,
+    'm_Arguments':{'m_ObjectArgument':ptr(0),'m_ObjectArgumentAssemblyTypeName':'',
+        'm_IntArgument':0,'m_FloatArgument':0.,'m_StringArgument':'','m_BoolArgument':False},'m_CallState':2})
+save(348,vehicle)
 output=ROOT/'Build/Integration/SanctuaryModularTruck.unity3d'; output.parent.mkdir(parents=True,exist_ok=True)
 for i,o in target.objects.items():
     if o.type.name!='Material':continue
@@ -589,10 +602,10 @@ check=UnityPy.load(str(output))
 report={'bundle':str(output),'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'cargo':report,
         'physicsDataUnchanged':True,'rccDataUnchanged':True,'objectsAfterReload':len(check.objects),
         'method':'Original native managed schemas retained; cargo geometry and adapted vanilla lift compiled in Unity; merged with UnityPy',
-        'liftRig':{'source':'Eco 14.3 TruckDumpsterLoaderItem','animationSeconds':6.266667,'independentCargoAnchor':True,'newClientScripts':False},
+        'liftRig':{'source':'Eco 14.3 TruckDumpsterLoaderItem','animationSeconds':6.266667,'independentCargoAnchor':True,'newClientScripts':False,'nativeInput':'installed external MonoScripts, no embedded duplicates'},
         'gameValidation':'PENDING','resourcesInlined':inlined_resources,
-        'clientBehaviourPolicy':'Original truck schemas plus two exact installed Eco 14.3 native input handlers; independent colors use Animator floats; no custom client code or MaterialEvents',
-        'nativeClientDependencies':[],
+        'clientBehaviourPolicy':'Original truck schemas with explicit initial snapshot replay; independent colors use Animator floats; no custom client code or MaterialEvents',
+        'nativeClientDependencies':[e.path for e in target.externals if 'archive:/' in e.path],
         'embeddedNativeAssets':embedded_native_assets,'disabledLegacyIconLabels':disabled_icon_labels,
         'nativeClientVersion':'Eco 0.14.3.0 beta release-1129'}
 (output.parent/'assembly-report.json').write_text(json.dumps(report,indent=2),encoding='utf8')
