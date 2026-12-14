@@ -8,6 +8,8 @@ namespace Sanctuary.ModularTruck
 
     public partial class SemiContainerCarrierComponent
     {
+        bool? lastVisualCarrying;
+        CargoKind? lastVisualKind;
         [Serialized] public CargoKind ActiveKind { get; set; }
         public CargoKind CurrentKind => CargoModuleRegistry.For(this.carrySlot?.Inventory.NonEmptyStacks.FirstOrDefault()?.Item)?.Kind ?? this.ActiveKind;
 
@@ -28,6 +30,11 @@ namespace Sanctuary.ModularTruck
 
         void SyncCargoVisuals()
         {
+            this.lastVisualCarrying=this.IsCarrying;
+            this.lastVisualKind=this.CurrentKind;
+            // Saved inventories are restored after component initialization. A
+            // loaded mesh must also restore its anchor's Loaded animation pose.
+            if(!this.LiftInProgress)this.SetLiftRestPose();
             // Hide both empty transport inventories; retain access to orphaned
             // goods if a recovery is ever needed. Fuel is a separate component.
             this.carrySlot.HiddenFromUI=!this.IsCarrying;

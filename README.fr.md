@@ -2,9 +2,9 @@
 
 **Français · [English](README.md)**
 
-![Version](https://img.shields.io/badge/version-0.4.4-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
+![Version](https://img.shields.io/badge/version-0.4.5-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
 
-Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune de ces projets Eco : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.4** cible **Eco 0.14.3.0 beta release-1129**.
+Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune de ces projets Eco : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.5** cible **Eco 0.14.3.0 beta release-1129**.
 
 **Ce dépôt public distribue l’intégralité des sources serveur, les sources procédurales originales des assets et les outils. Le bundle client actuel issu des assets du jeu n’est pas redistribué. La release de sources n’est pas un ZIP de mod installable.** Voir [les droits des assets](THIRD_PARTY_NOTICES.md) et [les releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases).
 
@@ -15,7 +15,7 @@ Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion
 ## Fonctionnalités
 
 - Un **Sanctuary semi-remorque**, deux places, carburant liquide et porteur intégré. Aucun chargeur séparé à fabriquer ni module de portage à installer par le joueur.
-- Cinq conteneurs posables : les charger pleins ou vides à l’arrêt, transporter leur contenu puis les déposer. Sol et autorisations de destination sont vérifiés. La citerne se pose sur la grille pour les jonctions de tuyaux.
+- Cinq conteneurs posables : les charger pleins ou vides à l’arrêt, transporter leur contenu puis les déposer. Sol et autorisations de destination sont vérifiés. Pose libre ou sur grille avec les commandes natives (Maj inverse le réglage de placement).
 - Levage dérivé du mécanisme natif, de **6,27 secondes**, bras mécaniques, quatre attaches et câbles visibles en position chargée. Conduite et récupération du camion bloquées pendant le mouvement ; sortir du siège ne l’interrompt pas. Les bras vides se replient plus bas vers la cabine.
 - Visualisation native des vrais items selon la masse, sans déformer leurs modèles. Les consommateurs et les trois zones propres au conteneur persistent lors des transferts. Peintures camion/conteneur indépendantes ; les motifs embarqués sont actuellement rendus en couleurs unies.
 - Surbrillance de sélection, protections de récupération, commandes de carburant intégrées et aucune grille de marchandises en conduite. Le contenu chargé reste accessible dans la fenêtre ; les inventaires de transport vides sont masqués.
@@ -38,7 +38,7 @@ L’item du camion pèse 25 kg en inventaire. Son infobulle indique un gabarit d
 - En fonctionnement : Eco et la paire complète sources/bundle du mod de même version. Aucun Elixr, StorageMore, chargeur séparé, éditeur Unity ou Blender n’est requis sur le serveur en service.
 - Ne pas installer le Semi Truck d’origine en parallèle : les identifiants se recoupent. La cohabitation avec les autres mods de transport/stockage n’a pas été certifiée.
 - Le développement demande les références propriétaires locales et le paquet original du camion. Aucun DLL du jeu, source ModKit/Dev Pack, code RCC, art extrait ou atlas de police n’est publié ici.
-- Historique 0.4.3 : 47 contrôles hors jeu, 169 contrôles serveur natifs, six cas relus après sauvegarde/redémarrage, 25 rechargements Unity et 244 poses. La 0.4.4 change seulement les recettes : compilation et audit des ingrédients réussis, même bundle réutilisé. La publication ne reconstruit pas les assets jouables et ne certifie pas une nouvelle session client/multijoueur.
+- Historique 0.4.3 : 47 contrôles hors jeu, 169 contrôles serveur natifs, six cas relus après sauvegarde/redémarrage, 25 rechargements Unity et 244 poses. La 0.4.5 corrige la restauration de la pose chargée, les bras, les commandes, la surbrillance, le moteur et la plaque. Voir [les notes détaillées](docs/RELEASE-0.4.5.md). Une validation interne ne remplace pas le test client en jeu.
 - Suspension, scénario complet des conteneurs peints et multijoueur restent à confirmer en jeu. Un client rejoignant pendant le mouvement peut repartir visuellement du début avant la pose finale. Les couleurs écrasées par une ancienne version ne peuvent pas être devinées automatiquement.
 
 ## Installation

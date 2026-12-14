@@ -8,12 +8,50 @@ using UnityEditor.SceneManagement;
 
 public static class SanctuaryCargoBuild
 {
+    public static void ProbeRearMount()
+    {
+        var root=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
+        var bundle=AssetBundle.LoadFromFile(Path.Combine(root,"Build/Integration/TruckPreview.validation.unity3d"));
+        var truck=UnityEngine.Object.Instantiate(bundle.LoadAsset<GameObject>("truck-preview-review"));
+        var lines=new System.Collections.Generic.List<string>();
+        var meshes=truck.GetComponentsInChildren<MeshFilter>(true).Select(f=>(mesh:f.sharedMesh,transform:f.transform,name:f.name))
+            .Concat(truck.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r=>{var m=new Mesh();r.BakeMesh(m);return(mesh:m,transform:r.transform,name:r.name);})).ToArray();
+        foreach(float x in new[]{.2f,.5f,.8f})foreach(float y in new[]{.3f,.4f,.5f,.6f})
+        {
+            var origin=new Vector3(x,y,-3);float distance=100;string part="";
+            foreach(var filter in meshes)
+            {
+                if(filter.transform.GetComponentInParent<Animator>()?.name=="SanctuaryRearPlate")continue;
+                if(filter.transform.GetComponentsInParent<Transform>(true).Any(t=>t.name.StartsWith("Mounted")))continue;
+                var mesh=filter.mesh;if(mesh==null)continue;var vs=mesh.vertices;var ts=mesh.triangles;
+                for(int i=0;i<ts.Length;i+=3)
+                {
+                    var a=filter.transform.TransformPoint(vs[ts[i]]);var b=filter.transform.TransformPoint(vs[ts[i+1]]);var c=filter.transform.TransformPoint(vs[ts[i+2]]);
+                    var e1=b-a;var e2=c-a;var p=Vector3.Cross(Vector3.forward,e2);float det=Vector3.Dot(e1,p);if(Mathf.Abs(det)<.000001f)continue;
+                    var d=origin-a;float u=Vector3.Dot(d,p)/det;if(u<0 || u>1)continue;
+                    var q=Vector3.Cross(d,e1);float v=q.z/det;if(v<0 || u+v>1)continue;
+                    float t=Vector3.Dot(e2,q)/det;if(t>0 && t<distance){distance=t;part=filter.name;}
+                }
+            }
+            lines.Add(x+","+y+" rear z="+(-3+distance)+" mesh="+part);
+        }
+        File.WriteAllLines(Path.Combine(root,"Build/plate-mount-probe.txt"),lines);
+        UnityEngine.Object.DestroyImmediate(truck);bundle.Unload(true);
+    }
+    public static void ValidateUpdate045()
+    {
+        ValidateRearPlate();
+        ValidateLiftAnimation();
+        ValidateReloadCycles();
+    }
     public static void ValidateRearPlate()
     {
         var root=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));var bundle=AssetBundle.LoadFromFile(Path.Combine(root,"Build/Integration/TruckPreview.validation.unity3d"));
         var truck=UnityEngine.Object.Instantiate(bundle.LoadAsset<GameObject>("truck-preview-review"));var plate=truck.GetComponentsInChildren<Animator>(true).Single(a=>a.name=="SanctuaryRearPlate");
+        foreach(var renderer in truck.GetComponentsInChildren<MeshRenderer>(true))
+            if(renderer.GetComponentsInParent<Transform>(true).Any(t=>t.name.StartsWith("Mounted")))renderer.enabled=false;
         var text=plate.transform.Find("PlateText").GetComponent<MeshRenderer>();
-        var camera=new GameObject("PlateCamera").AddComponent<Camera>();camera.transform.position=new Vector3(.5f,.10f,-2);camera.orthographic=true;camera.orthographicSize=.21f;camera.nearClipPlane=.01f;camera.farClipPlane=20;
+        var camera=new GameObject("PlateCamera").AddComponent<Camera>();camera.transform.position=new Vector3(.5f,.37f,-2);camera.orthographic=true;camera.orthographicSize=.21f;camera.nearClipPlane=.01f;camera.farClipPlane=20;
         var rt=new RenderTexture(800,320,24);camera.targetTexture=rt;
         Texture2D Read(){camera.Render();RenderTexture.active=rt;var texture=new Texture2D(800,320,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,800,320),0,0);texture.Apply();RenderTexture.active=null;return texture;}
         plate.SetFloat("SanctuaryPlateLength",0);plate.Update(.05f);var empty=Read();
@@ -32,9 +70,13 @@ public static class SanctuaryCargoBuild
     {
         var root=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
         if(AssetDatabase.IsValidFolder("Assets/RearPlate"))AssetDatabase.DeleteAsset("Assets/RearPlate");Directory.CreateDirectory("Assets/RearPlate");
+        Directory.CreateDirectory("Assets/Shaders");
+        Directory.CreateDirectory("Assets/Materials");
         File.Copy(Path.Combine(root,"AssetsSource/Plate/Glyphs.png"),"Assets/RearPlate/Glyphs.png",true);
+        File.Copy(Path.Combine(root,"AssetsSource/Plate/Advances.png"),"Assets/RearPlate/Advances.png",true);
         File.Copy(Path.Combine(root,"AssetsSource/Shaders/RearPlate.shader"),"Assets/Shaders/RearPlate.shader",true);AssetDatabase.Refresh();
         var importer=(TextureImporter)AssetImporter.GetAtPath("Assets/RearPlate/Glyphs.png");importer.textureCompression=TextureImporterCompression.Uncompressed;importer.mipmapEnabled=false;importer.alphaIsTransparency=true;importer.SaveAndReimport();
+        var advances=(TextureImporter)AssetImporter.GetAtPath("Assets/RearPlate/Advances.png");advances.textureCompression=TextureImporterCompression.Uncompressed;advances.mipmapEnabled=false;advances.sRGBTexture=false;advances.filterMode=FilterMode.Point;advances.SaveAndReimport();
         var plate=new GameObject("SanctuaryRearPlate");
         var frame=GameObject.CreatePrimitive(PrimitiveType.Cube);frame.name="PlateFrame";UnityEngine.Object.DestroyImmediate(frame.GetComponent<Collider>());frame.transform.SetParent(plate.transform,false);frame.transform.localScale=new Vector3(.73f,.29f,.035f);
         var frameMaterial=MakeMaterial("RearPlateFrame",Color.clear,new Color(.035f,.04f,.05f));frame.GetComponent<MeshRenderer>().sharedMaterial=frameMaterial;
@@ -42,15 +84,18 @@ public static class SanctuaryCargoBuild
         for(int i=0;i<200;i++)
         {
             uv[i*4]=Vector2.zero;uv[i*4+1]=Vector2.right;uv[i*4+2]=Vector2.one;uv[i*4+3]=Vector2.up;
-            for(int j=0;j<4;j++){vertices[i*4+j]=new Vector3(uv[i*4+j].x-.5f,uv[i*4+j].y-.5f,0);slots[i*4+j]=new Vector2(i,0);}
+            // Highlight passes do not run our layout shader. Keep the underlying
+            // quads inside the plate too, rather than a floating one-metre square.
+            for(int j=0;j<4;j++){vertices[i*4+j]=new Vector3((uv[i*4+j].x-.5f)*.018f,(uv[i*4+j].y-.5f)*.03f,0);slots[i*4+j]=new Vector2(i,0);}
             var ids=new[]{0,2,1,0,3,2};for(int j=0;j<6;j++)triangles[i*6+j]=i*4+ids[j];
         }
         mesh.vertices=vertices;mesh.uv=uv;mesh.uv2=slots;mesh.triangles=triangles;mesh.bounds=new Bounds(Vector3.zero,new Vector3(.8f,.3f,.05f));AssetDatabase.CreateAsset(mesh,"Assets/RearPlate/Glyphs.asset");
         var text=new GameObject("PlateText");text.transform.SetParent(plate.transform,false);text.transform.localPosition=new Vector3(0,0,-.021f);text.AddComponent<MeshFilter>().sharedMesh=mesh;
         var material=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/RearPlate.shader")){name="RearPlateText"};material.SetTexture("_GlyphAtlas",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RearPlate/Glyphs.png"));AssetDatabase.CreateAsset(material,"Assets/RearPlate/Text.mat");text.AddComponent<MeshRenderer>().sharedMaterial=material;
+        material.SetTexture("_AdvanceAtlas",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RearPlate/Advances.png"));
         for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)
         {
-            var bolt=GameObject.CreatePrimitive(PrimitiveType.Cylinder);bolt.name="PlateBolt";UnityEngine.Object.DestroyImmediate(bolt.GetComponent<Collider>());bolt.transform.SetParent(plate.transform,false);bolt.transform.localPosition=new Vector3(x*.346f,y*.124f,-.023f);bolt.transform.localRotation=Quaternion.Euler(90,0,0);bolt.transform.localScale=new Vector3(.014f,.004f,.014f);bolt.GetComponent<MeshRenderer>().sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/tanker_FixedPanel.mat");
+            var bolt=GameObject.CreatePrimitive(PrimitiveType.Cylinder);bolt.name="PlateBolt";UnityEngine.Object.DestroyImmediate(bolt.GetComponent<Collider>());bolt.transform.SetParent(plate.transform,false);bolt.transform.localPosition=new Vector3(x*.346f,y*.124f,-.023f);bolt.transform.localRotation=Quaternion.Euler(90,0,0);bolt.transform.localScale=new Vector3(.014f,.004f,.014f);bolt.GetComponent<MeshRenderer>().sharedMaterial=frameMaterial;
         }
         var animator=plate.AddComponent<Animator>();animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
         var controller=UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath("Assets/RearPlate/RearPlate.controller");animator.runtimeAnimatorController=controller;
@@ -67,7 +112,23 @@ public static class SanctuaryCargoBuild
             state.motion=blend;
         }
         PrefabUtility.SaveAsPrefabAsset(plate,"Assets/RearPlate/SanctuaryRearPlate.prefab");AssetDatabase.SaveAssets();Directory.CreateDirectory(Path.Combine(root,"Build/RearPlate"));
-        BuildPipeline.BuildAssetBundles(Path.Combine(root,"Build/RearPlate"),new[]{new AssetBundleBuild{assetBundleName="sanctuaryplate.preview.unity3d",assetNames=new[]{"Assets/RearPlate/SanctuaryRearPlate.prefab"}}},BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.StandaloneWindows64);UnityEngine.Object.DestroyImmediate(plate);
+        // A separate, invisible sampler lets Eco's native input code calculate
+        // free/grid setdown poses without touching the actual lifting animation.
+        var sampler=new GameObject("SanctuaryNativeInputSampler");
+        var grip=new GameObject("InputGrip");grip.transform.SetParent(sampler.transform,false);grip.transform.localPosition=new Vector3(1,0,-3.2f);
+        var inputController=UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath("Assets/RearPlate/Input.controller");
+        foreach(string name in new[]{"Idle","Loaded","Pickup","Unload"})
+        {
+            var clip=new AnimationClip{name=name,frameRate=30};
+            AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("InputGrip",typeof(Transform),"m_LocalPosition.z"),AnimationCurve.Constant(0,6.266667f,-3.2f));
+            if(name=="Pickup")AnimationUtility.SetAnimationEvents(clip,new[]{new AnimationEvent{time=3.233333f,functionName="OnGripEvent"}});
+            AssetDatabase.CreateAsset(clip,"Assets/RearPlate/Input"+name+".anim");
+            var state=inputController.layers[0].stateMachine.AddState(name);state.motion=clip;
+            if(name=="Idle")inputController.layers[0].stateMachine.defaultState=state;
+        }
+        sampler.AddComponent<Animator>().runtimeAnimatorController=inputController;
+        PrefabUtility.SaveAsPrefabAsset(sampler,"Assets/RearPlate/SanctuaryNativeInputSampler.prefab");AssetDatabase.SaveAssets();
+        BuildPipeline.BuildAssetBundles(Path.Combine(root,"Build/RearPlate"),new[]{new AssetBundleBuild{assetBundleName="sanctuaryplate.preview.unity3d",assetNames=new[]{"Assets/RearPlate/SanctuaryRearPlate.prefab","Assets/RearPlate/SanctuaryNativeInputSampler.prefab"}}},BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.StandaloneWindows64);UnityEngine.Object.DestroyImmediate(plate);UnityEngine.Object.DestroyImmediate(sampler);
     }
     public static void BuildCargoColorDriver()
     {
@@ -177,6 +238,15 @@ public static class SanctuaryCargoBuild
         }
         File.WriteAllLines(Path.Combine(root,"Build/lift-sampled-poses.txt"),lines);
         var pickup=clips.Single(c=>c.name.EndsWith("Pickup"));
+        var boom=animator.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="CraneBase");
+        pickup.SampleAnimation(animator.gameObject,.1f);var last=boom.localRotation;float paused=0;
+        for(float t=.15f;t<3f;t+=.05f)
+        {
+            pickup.SampleAnimation(animator.gameObject,t);
+            paused=Quaternion.Angle(last,boom.localRotation)<.01f?paused+.05f:0;
+            if(paused>.20f)throw new Exception("Unexpected pause in lowered-arm approach at "+t);
+            last=boom.localRotation;
+        }
         var loaded=clips.Single(c=>c.name.EndsWith("Loaded"));
         loaded.SampleAnimation(animator.gameObject,0);
         var end=anchor.position;
@@ -218,7 +288,7 @@ public static class SanctuaryCargoBuild
         Directory.CreateDirectory("Assets/LiftRig");Directory.CreateDirectory(Path.Combine(root,"Build/LiftRig"));
         var bundle=AssetBundle.LoadFromFile(Path.Combine(root,"Build/LiftRig/native-input.validation.unity3d"));
         var truck=UnityEngine.Object.Instantiate(bundle.LoadAsset<GameObject>("truck-preview-review"));
-        var native=truck.GetComponentInChildren<Animator>(true);
+        var native=truck.GetComponentsInChildren<Animator>(true).Single(a=>a.runtimeAnimatorController.animationClips.Any(c=>c.name=="Empty"));
         var clips=native.runtimeAnimatorController.animationClips.Distinct().ToArray();
         var pickup=clips.Single(c=>c.name=="Pickup");
         var loaded=clips.Single(c=>c.name=="Loaded");
@@ -247,7 +317,10 @@ public static class SanctuaryCargoBuild
             {
                 float time=duration*frame/count;
                 source.SampleAnimation(rig,action?(stateName=="Unload"?duration-time:time):0);
-                float stow=stateName=="Idle"?1:stateName=="Pickup"?1-Mathf.SmoothStep(0,1,time/1.1f):stateName=="Unload"?Mathf.SmoothStep(0,1,(time-(duration-1.1f))/1.1f):0;
+                // Blend the extra lowered rest angle over the entire approach,
+                // rather than finishing it early and pausing before native travel.
+                const float approach=3.233333f;
+                float stow=stateName=="Idle"?1:stateName=="Pickup"?1-Mathf.SmoothStep(0,1,time/approach):stateName=="Unload"?Mathf.SmoothStep(0,1,(time-(duration-approach))/approach):0;
                 var boom=bones.Single(t=>t.name=="CraneBase");
                 boom.localRotation=Quaternion.AngleAxis(20*stow,Vector3.right)*boom.localRotation;
                 grip.localPosition=gripLocal;
@@ -263,6 +336,12 @@ public static class SanctuaryCargoBuild
                 wc.AddKey(time,hooked?1:0);
             }
             var clip=new AnimationClip{name="SanctuaryLift"+stateName,frameRate=30};
+            foreach(var curve in curves.Values.SelectMany(c=>c).Concat(ac))
+                for(int i=0;i<curve.length;i++)
+                {
+                    AnimationUtility.SetKeyLeftTangentMode(curve,i,AnimationUtility.TangentMode.Linear);
+                    AnimationUtility.SetKeyRightTangentMode(curve,i,AnimationUtility.TangentMode.Linear);
+                }
             var properties=new[]{"m_LocalPosition.x","m_LocalPosition.y","m_LocalPosition.z","m_LocalRotation.x","m_LocalRotation.y","m_LocalRotation.z","m_LocalRotation.w","m_LocalScale.x","m_LocalScale.y","m_LocalScale.z"};
             foreach(var pair in curves)
                 for(int i=0;i<10;i++)AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(AnimationUtility.CalculateTransformPath(pair.Key,wrapper.transform),typeof(Transform),properties[i]),pair.Value[i]);

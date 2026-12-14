@@ -381,7 +381,7 @@ namespace Sanctuary.ModularTruck
         // Opts this module into the vehicle tool control, which is what puts the load /
         // unload key on the driver's control hints and lets a press reach the server.
         public override bool      UsesToolControl  => true;
-        public override LocString ToolControlLabel => Localizer.DoStr("Charger / déposer le stockage");
+        public override LocString ToolControlLabel => Localizer.DoStr("Charger le conteneur");
 
         public override IEnumerable<ComponentInstallation> ComponentsToInstall => new[]
         {
@@ -441,6 +441,10 @@ namespace Sanctuary.ModularTruck
                     c.PickupOffset  = new Vector3(1f, 0f, -3.2f);
                     c.SetdownOffset = new Vector3(1f, 0f, -3.2f);
                 }),
+            // Empty input bridge for the native A / V / Shift+V controls. Cargo
+            // continues to live exclusively in Sanctuary's transaction inventories.
+            ComponentInstallation.For<PublicStorageComponent>(name: "SanctuaryNativeInput", configure: c => { c.Initialize(0); c.HiddenFromUI=true; }),
+            ComponentInstallation.For<DumpsterCarrierComponent>(name: "SanctuaryNativeInput"),
         };
     }
 
@@ -538,35 +542,10 @@ namespace Sanctuary.ModularTruck
             this.InitializeLift();
             this.SyncVisual();
 
-            // The driver's key. Eco gives a module no direct input path on the server, but
-            // the client's tool control writes ModularVehicleComponent.State, so watching
-            // that property IS the key press. Subscribed as a method group, not a lambda:
-            // the subscription is weak, and a closure with no other owner would be
-            // collected out from under us.
-            if (this.Parent.GetComponent<ModularVehicleComponent>() is { } modular)
-                modular.Subscribe(nameof(ModularVehicleComponent.State), this.OnToolStateChanged);
+            SanctuaryNativeLiftInput.Install();
         }
 
         void SyncVisual() => this.SyncCargoVisuals();
-
-        /// <summary>The tool control is a toggle, so one key does both jobs: carrying means set down,
-        /// empty means pick up. Vanilla needs a second binding for setdown only because its client
-        /// script can declare one, and a mod cannot.</summary>
-        void OnToolStateChanged()
-        {
-            var modular = this.Parent.GetComponent<ModularVehicleComponent>();
-            if (modular == null || modular.State == ModularVehicleToolState.Disabled) return;
-
-            // Momentary: drop straight back to Disabled so the next press registers as a
-            // fresh activation. This re-enters through the subscription and short-circuits
-            // on the line above, which is why it happens before any work is done.
-            modular.State = ModularVehicleToolState.Disabled;
-            modular.Changed(nameof(ModularVehicleComponent.State));
-
-            // The actor is the driver by construction - the tool control only exists for
-            // whoever is at the wheel.
-            if (this.Vehicle.Driver is { } driver) this.Toggle(driver, fromSeat: true);
-        }
 
         /// <summary>On-foot equivalent of the driver's key, for loading without climbing in - and a
         /// working path to the feature if the tool control ever stops reaching the server.</summary>
@@ -574,7 +553,25 @@ namespace Sanctuary.ModularTruck
         public void ToggleContainerInteraction(Player player, InteractionTriggerInfo trigger, InteractionTarget target)
             => this.Toggle(player, fromSeat: false);
 
-        async void Toggle(Player player, bool fromSeat)
+        internal void NativePickup(Player player)
+        {
+            if(this.IsCarrying) { player.MsgLocStr("Déposez le conteneur embarqué avant un nouveau chargement.",NotificationStyle.Error); return; }
+            this.Toggle(player,true);
+        }
+
+        internal void NativeSetdown(Player player,Vector3 position,Eco.Shared.Math.Quaternion rotation)
+        {
+            if(!this.IsCarrying) { player.MsgLocStr("Aucun stockage embarqué.",NotificationStyle.Error); return; }
+            if(!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z))return;
+            var forward=rotation.RotateVector(Vector3.UnitZ);
+            var up=rotation.RotateVector(Vector3.UnitY);
+            if(!float.IsFinite(forward.LengthSquared()) || MathF.Abs(forward.LengthSquared()-1)>0.01f || Vector3.Dot(up,Vector3.UnitY)<.999f)return;
+            var expected=World.GetWrappedWorldPosition(this.Parent.Position+this.Parent.Rotation.RotateVector(this.SetdownOffset));
+            if(World.WrappedDistance(expected,position)>2f) { player.MsgLocStr("Emplacement hors de portée du chargeur.",NotificationStyle.Error); return; }
+            this.Toggle(player,true,position,rotation);
+        }
+
+        async void Toggle(Player player, bool fromSeat,Vector3? setdownPosition=null,Eco.Shared.Math.Quaternion? setdownRotation=null)
         {
             if (this.Busy) { player.MsgLocStr("Le chargeur est encore occupé.", NotificationStyle.Error); return; }
 
@@ -592,7 +589,7 @@ namespace Sanctuary.ModularTruck
             try
             {
                 this.OperationPending = true;
-                if (this.IsCarrying) await this.TryUnload(player);
+                if (this.IsCarrying) await this.TryUnload(player,setdownPosition,setdownRotation);
                 else await this.TryLoad(player);
                 this.OperationPending = !this.IsCarrying && (!this.cargo.Inventory.IsEmpty || this.CarriedLiters>0);
                 if (!this.OperationPending) this.RecoveryGroundObjectId = Guid.Empty;
@@ -675,25 +672,23 @@ namespace Sanctuary.ModularTruck
         }
 
         /// <summary>Sets the carried container down behind the truck, truck-aligned, with its cargo back inside.</summary>
-        async Task TryUnload(Player player)
+        async Task TryUnload(Player player,Vector3? requestedPosition=null,Eco.Shared.Math.Quaternion? requestedRotation=null)
         {
             var stack = this.carrySlot.Inventory.NonEmptyStacks.FirstOrDefault();
             if (stack?.Item is not WorldObjectItem containerItem) { player.MsgLocStr("Aucun stockage embarqué.", NotificationStyle.Error); return; }
             if(this.CarriedLiters>SanctuarySettings.Current.TankerCapacityLiters)
             { player.MsgLocStr("La capacité configurée est inférieure au liquide embarqué. Rétablissez la capacité avant dépose ; liquide conservé.",NotificationStyle.Error); return; }
 
-            var pos = World.GetWrappedWorldPosition(this.Parent.Position + this.Parent.Rotation.RotateVector(this.SetdownOffset));
-            var rotation=this.Parent.Rotation;
-            if(containerItem is SanctuaryTankerContainerItem)
-            {
-                if(!TryFindTankerSetdown(containerItem,pos,rotation,out pos,out rotation))
-                {player.MsgLocStr("Aucune surface solide et libre sur la grille derrière le camion. La citerne reste embarquée.",NotificationStyle.Error);return;}
-            }
+            var pos = SnapSetdownToGround(World.GetWrappedWorldPosition(requestedPosition ?? (this.Parent.Position + this.Parent.Rotation.RotateVector(this.SetdownOffset))));
+            var rotation=requestedRotation ?? this.Parent.Rotation;
 
             // Both of these toast their own reason (no solid ground, someone else's deed,
             // something already there), so a rejected setdown tells the driver why.
             if (containerItem.OccupancyContext?.CanPlaceObject(player, containerItem, pos, rotation) == false) return;
-            if (WorldObjectPlacementUtils.IsValidPlacement(containerItem, pos, rotation, null).NotifyIfFailed(player.User)) return;
+            if (WorldObjectPlacementUtils.IsValidPlacement(containerItem, pos, rotation, null,out var occupied).NotifyIfFailed(player.User)) return;
+            // As in the native loader, free placement must also reject footprint
+            // intersections which the grid-only overlap path does not reject.
+            if(occupied.Any()) {player.MsgLocStr("Dépose impossible : le sol doit être plat et la zone libre.",NotificationStyle.Error);return;}
 
             var ownPaint=this.CarriedPaint() is { } storedPaint ? SnapshotPaint(storedPaint) : null;
             this.UpdateCarriedTruckPaint();
@@ -703,7 +698,8 @@ namespace Sanctuary.ModularTruck
             if(this.Parent.IsDestroyed || this.NotParked || !this.Parent.IsAuthorized(player.User,AccessType.FullAccess))return;
             // Another player may have occupied the landing area during the approach.
             if(containerItem.OccupancyContext?.CanPlaceObject(player,containerItem,pos,rotation)==false)return;
-            if(WorldObjectPlacementUtils.IsValidPlacement(containerItem,pos,rotation,null).NotifyIfFailed(player.User))return;
+            if(WorldObjectPlacementUtils.IsValidPlacement(containerItem,pos,rotation,null,out var occupiedNow).NotifyIfFailed(player.User))return;
+            if(occupiedNow.Any())return;
 
             // Built by hand rather than via TryPlaceWorldObjectNow: the placement decrements
             // our carry slot, and the change set has to know that inventory up front. The

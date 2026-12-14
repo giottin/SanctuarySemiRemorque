@@ -21,6 +21,14 @@ AssetsSource/Icons/
 AssetsSource/Previews/
 AssetsSource/TruckPaint/
 AssetsSource/Plate/
+AssetsSource/LiftReview/
+UnityProject/Assets/**/*.meta
+UnityProject/Assets/*.meta
+UnityProject/Assets/Shaders/
+UnityProject/Assets/EcoShaderSupport/
+UnityProject/ProjectSettings/*
+!UnityProject/ProjectSettings/ProjectVersion.txt
+UnityProject/Packages/packages-lock.json
 **/bin/
 **/obj/
 **/__pycache__/

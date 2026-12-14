@@ -23,7 +23,7 @@ for name in ('README.md','README.fr.md','LICENSE','THIRD_PARTY_NOTICES.md','CRED
  if name not in paths:errors.append('Missing required file: '+name)
 for name in ('README.md','README.fr.md'):
  text=(ROOT/name).read_text(encoding='utf-8-sig')
- if '0.4.4' not in text or 'release-1129' not in text:errors.append('Version mismatch: '+name)
+ if json.loads((ROOT/'publication.json').read_text(encoding='utf-8-sig'))['version'] not in text or 'release-1129' not in text:errors.append('Version mismatch: '+name)
 if errors:
  print('\n'.join(errors));sys.exit(1)
 print(f'PASS: {len(paths)} tracked files, all 16 runtime sources, no blocked binary/private-path pattern, local documentation links valid.')

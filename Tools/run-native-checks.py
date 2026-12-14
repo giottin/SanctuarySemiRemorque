@@ -3,7 +3,14 @@ from pathlib import Path
 import socket
 import struct
 import sys
-command = "/smtdiscoveryregression" if "--discovery" in sys.argv else ("/manage save" if "--save" in sys.argv else ("/smtverifysaved" if "--saved" in sys.argv else "/smtvalidate"))
+import argparse
+parser=argparse.ArgumentParser()
+parser.add_argument('--port',type=int,default=3302)
+for option in ('discovery','save','saved','restart-fixtures','verify-restart'):
+    parser.add_argument('--'+option,action='store_true')
+args=parser.parse_args()
+command = ('/smtcreaterestartfixtures' if args.restart_fixtures else '/smtverifyrestartfixtures' if args.verify_restart else
+           '/smtdiscoveryregression' if args.discovery else '/manage save' if args.save else '/smtverifysaved' if args.saved else '/smtvalidate')
 
 ROOT=Path(__file__).resolve().parents[1]
 if not (ROOT/'Build/IsolatedServer/SANCTUARY-ISOLATED-TEST.txt').exists(): raise SystemExit('Serveur isolé requis')
@@ -28,7 +35,7 @@ def read(sock):
     ident,kind=struct.unpack('<ii',data[:8])
     return ident,kind,data[8:-2].decode('utf8',errors='replace')
 
-with socket.create_connection(('127.0.0.1',3302),timeout=10) as sock:
+with socket.create_connection(('127.0.0.1',args.port),timeout=10) as sock:
     sock.settimeout(20)
     send(sock,1,3,secret)
     ident,_,_=read(sock)

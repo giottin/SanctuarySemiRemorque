@@ -544,7 +544,11 @@ for i,raw in original_rcc.items():
     obj=target.objects[i]
     if (obj.data if obj.data is not None else obj.get_raw_data())!=raw: raise RuntimeError('RCC natif altéré')
 if plate_preview:
-    parent(root_named('SanctuaryRearPlate'),truckt,(.5,.10,-.76))
+    # Measured from the skinned rear beam, not its simplified collider: the
+    # plate's back face at -.5625 meets the beam around y=.30..40.
+    parent(root_named('SanctuaryRearPlate'),truckt,(.5,.37,-.58))
+    from native_lift_input import install_native_input
+    install_native_input(globals())
 if lift_preview:
     rig=root_named('SanctuaryLiftRig');parent(rig,truckt)
     anchor=root_named('SanctuaryCargoGrip')
@@ -587,7 +591,7 @@ report={'bundle':str(output),'sha256':hashlib.sha256(output.read_bytes()).hexdig
         'method':'Original native managed schemas retained; cargo geometry and adapted vanilla lift compiled in Unity; merged with UnityPy',
         'liftRig':{'source':'Eco 14.3 TruckDumpsterLoaderItem','animationSeconds':6.266667,'independentCargoAnchor':True,'newClientScripts':False},
         'gameValidation':'PENDING','resourcesInlined':inlined_resources,
-        'clientBehaviourPolicy':'Original truck MonoScript and MonoBehaviour schemas only; independent colors use Unity Animator float parameters; no new client component',
+        'clientBehaviourPolicy':'Original truck schemas plus two exact installed Eco 14.3 native input handlers; independent colors use Animator floats; no custom client code or MaterialEvents',
         'nativeClientDependencies':[],
         'embeddedNativeAssets':embedded_native_assets,'disabledLegacyIconLabels':disabled_icon_labels,
         'nativeClientVersion':'Eco 0.14.3.0 beta release-1129'}

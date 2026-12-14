@@ -3,7 +3,6 @@
 namespace Sanctuary.ModularTruck
 
 {
-
     using System;
 
     using System.Collections.Generic;
@@ -38,11 +37,92 @@ namespace Sanctuary.ModularTruck
 
     using Quaternion=Eco.Shared.Math.Quaternion;
 
+    // Test-only startup hook: -nonetwork intentionally disables RCON as well.
+    // Never installed in the distributed mod. Both marker files are required.
+    public sealed class SanctuaryIsolatedAutorun : Eco.Core.Plugins.Interfaces.IModKitPlugin, Eco.Core.Plugins.Interfaces.IInitializablePlugin
+    {
+        public string GetStatus()=>"Isolated validation only";
+        public string GetCategory()=>"Tests";
+        public void Initialize(Eco.Core.Utils.TimedTask timer)
+        {
+            if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt") || !System.IO.File.Exists("SANCTUARY-AUTORUN-045.txt"))return;
+            _=System.Threading.Tasks.Task.Run(async()=>{
+                try
+                {
+                    await System.Threading.Tasks.Task.Delay(45000);
+                    string mode=System.IO.File.ReadAllText("SANCTUARY-AUTORUN-045.txt").Trim();
+                    if(mode=="verify")
+                    {
+                        SanctuaryNativeTests.SmtVerifySaved();
+                        SanctuaryNativeTests.SmtVerifyRestartFixtures();
+                    }
+                    else
+                    {
+                        await SanctuaryNativeTests.SmtValidate();
+                        SanctuaryNativeTests.SmtCreateRestartFixtures();
+                        await Eco.Core.Plugins.StorageManager.SaveAndFlushAsync();
+                    }
+                    System.IO.File.WriteAllText("SANCTUARY-AUTORUN-RESULT.txt","PASS "+mode);
+                }
+                catch(System.Exception e){System.IO.File.WriteAllText("SANCTUARY-AUTORUN-RESULT.txt","FAIL "+e);}
+            });
+        }
+    }
+
     [ChatCommandHandler]
 
     public static class SanctuaryNativeTests
 
     {
+        [ChatCommand("Create five loaded trucks for the isolated restart test.",ChatAuthorizationLevel.Admin)]
+        public static void SmtCreateRestartFixtures()
+        {
+            if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt"))throw new InvalidOperationException("Isolated server required");
+            var ids=new List<string>();
+            foreach(var definition in CargoModuleRegistry.All)
+            {
+                var pos=new Vector3(200+(int)definition.Kind*12,100,200);
+                var truck=WorldObjectManager.ForceAdd(typeof(SemiTruckObject),null,pos,new Quaternion(0,0,0,1),false,new SemiTruckItem());
+                var source=WorldObjectManager.ForceAdd(definition.ObjectType,null,pos+new Vector3(0,0,6),new Quaternion(0,0,0,1),false,(IPlaceableItem)Activator.CreateInstance(definition.ItemType));
+                source.GetComponent<PaintableComponent>().SetColor(1,Eco.Shared.Graphics.NamedColors.Red);
+                if(definition.Kind==CargoKind.Tanker)source.GetComponent<LiquidTankComponent>().Contents.ModifyFractional(Item.Get(typeof(WaterItem)),42.125f);
+                else
+                {
+                    Type type=definition.Kind switch {CargoKind.Mining=>typeof(SandItem),CargoKind.Logging=>typeof(CedarLogItem),CargoKind.Refrigerated=>typeof(TomatoItem),_=>typeof(SteelPlateItem)};
+                    var storage=source.GetComponent<PublicStorageComponent>();
+                    using var change=InventoryChangeSet.New(storage.Inventory);
+                    change.AddItemsNonUnique(type,1,storage.Inventory);
+                    if(!change.TryApply().Success)throw new InvalidOperationException("Restart fixture cargo refused");
+                }
+                var carrier=truck.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem));
+                if(!carrier.CheckAutomatedLift(source,true))throw new InvalidOperationException("Restart fixture failed "+definition.Kind);
+                ids.Add(truck.ObjectID+"|"+(int)definition.Kind);
+            }
+            System.IO.File.WriteAllLines("SANCTUARY-RESTART-FIXTURES.txt",ids);
+            SmtVerifyRestartFixtures();
+        }
+
+        [ChatCommand("Verify all five loaded trucks after restarting the isolated server.",ChatAuthorizationLevel.Admin)]
+        public static void SmtVerifyRestartFixtures()
+        {
+            if(!System.IO.File.Exists("SANCTUARY-ISOLATED-TEST.txt"))throw new InvalidOperationException("Isolated server required");
+            int count=0;
+            foreach(var line in System.IO.File.ReadAllLines("SANCTUARY-RESTART-FIXTURES.txt"))
+            {
+                var cells=line.Split('|');var kind=(CargoKind)int.Parse(cells[1]);
+                var truck=Eco.Shared.IoC.ServiceHolder<IWorldObjectManager>.Obj.GetFromID(Guid.Parse(cells[0]));
+                var carrier=truck?.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem));
+                if(carrier==null || !carrier.IsCarrying || carrier.CurrentKind!=kind)throw new InvalidOperationException("Loaded container not restored "+kind);
+                if(!truck.GetAnimatedState<bool>("SanctuaryLiftLoaded") || truck.GetAnimatedState<bool>("SanctuaryLiftIdle"))throw new InvalidOperationException("Wrong loaded anchor after restart "+kind);
+                if(!truck.GetAnimatedState<bool>(CargoModuleRegistry.Get(kind).VisualState))throw new InvalidOperationException("Container model hidden after restart "+kind);
+                if(kind==CargoKind.Tanker ? carrier.CarriedLiters!=42.125f : truck.GetComponent<PublicStorageComponent>(nameof(SemiContainerLoaderItem)).Inventory.NonEmptyStacks.Sum(s=>s.Quantity)!=1)throw new InvalidOperationException("Cargo lost on restart "+kind);
+                if(carrier.CarriedPaint()?.ChannelOneColor!=Eco.Shared.Graphics.NamedColors.Red.GetNamedColor())throw new InvalidOperationException("Paint lost on restart "+kind);
+                if(truck.GetComponent<DumpsterCarrierComponent>("SanctuaryNativeInput").IsCarrying)throw new InvalidOperationException("Native input bridge carries cargo");
+                Log.WriteLineLoc($"SMT RESTART PASS {kind}: loaded anchor, model, inventory, independent paint and input bridge.");count++;
+            }
+            if(count!=5)throw new InvalidOperationException("Five restart fixtures required");
+            Log.WriteLineLoc($"SMT RESTART COMPLETE {count}");
+        }
         static void CheckTankerSetdown(Action<bool,string> check)
         {
             var origin=Eco.World.World.GetWrappedWorldPosition(new Vector3(96,90,96));
@@ -171,7 +251,7 @@ namespace Sanctuary.ModularTruck
 
         [ChatCommand("Validate Sanctuary prototype on the isolated local server only.",ChatAuthorizationLevel.Admin)]
 
-        public static async void SmtValidate()
+        public static async Task SmtValidate()
 
         {
 
@@ -448,7 +528,7 @@ namespace Sanctuary.ModularTruck
 
             }
 
-            catch(Exception exception) { Log.WriteErrorLineNL($"SMT NATIVE FAILED {exception}"); }
+            catch(Exception exception) { Log.WriteErrorLineNL($"SMT NATIVE FAILED {exception}"); throw; }
 
         }
 
@@ -484,9 +564,9 @@ namespace Sanctuary.ModularTruck
             check(!this.liftAnimating,"aucune animation fantôme après création");
             bool before=this.Vehicle.Drivable;
             this.BeginLift(false);
-            check(this.liftAnimating && !this.Vehicle.Drivable,"blocage natif du véhicule pendant le levage");
+            check(this.liftAnimating && this.Vehicle.Drivable==before,"levage sans couper les conditions natives du moteur");
             await Task.Delay(150);
-            check(this.Vehicle.Driver==null && this.liftAnimating && !this.Vehicle.Drivable,"levage autonome sans conducteur à bord");
+            check(this.Vehicle.Driver==null && this.liftAnimating && this.Vehicle.Drivable==before,"levage autonome sans conducteur et sans coupure moteur");
             await this.FinishLift();
             check(!this.liftAnimating && this.Vehicle.Drivable==before,"fin du levage et restauration des conditions natives de conduite");
         }
@@ -571,7 +651,7 @@ namespace Sanctuary.ModularTruck
                 if(ReferenceEquals(ownPaint.Textures,truckPaint.PaintData.Textures))throw new InvalidOperationException("Paint array shared with truck");
                 Eco.Shared.Logging.Log.WriteLineLoc($"SMT NATIVE PASS truck paint captured on carried module {definition.Kind}");
 
-                if(keepLoaded)return this.CarriedLiters==42.125f;
+                if(keepLoaded)return this.IsCarrying;
 
                 var item=this.carrySlot.Inventory.NonEmptyStacks.Single().Item;
 

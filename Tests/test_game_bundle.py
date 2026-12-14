@@ -228,9 +228,15 @@ class BundleTests(unittest.TestCase):
         oldshared=next(o.assets_file for o in self.old if o.type.name=='GameObject' and o.read_typetree().get('m_Name')=='SemiTruckObject')
         # Regression: 0.4.1 imported MaterialEvents. A schema-only check missed
         # the missing-script/out-of-bounds crash in IL2CPP's prefab clone.
-        self.assertEqual([(o.path_id,o.get_raw_data()) for o in oldshared.objects.values() if o.type.name=='MonoScript'],[(o.path_id,o.get_raw_data()) for o in self.shared.objects.values() if o.type.name=='MonoScript'])
-        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types])
+        oldscripts={o.path_id:o.get_raw_data() for o in oldshared.objects.values() if o.type.name=='MonoScript'}
+        self.assertEqual(oldscripts,{i:self.shared.objects[i].get_raw_data() for i in oldscripts})
+        extra=[o.read_typetree()['m_ClassName'] for o in self.shared.objects.values() if o.type.name=='MonoScript' and o.path_id not in oldscripts]
+        self.assertCountEqual(extra,['DumpsterTruckController','DumpsterSetdownControl'])
+        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types[:len(oldshared.script_types)]])
         oldtypes={t.script_id:t.nodes for t in oldshared.types if t.class_id==114}
+        native=UnityPy.load(str(ROOT/'Build/NativeClientWorldObjects.assets')).assets[0]
+        for i in (1300130218691531112,3707703798164484280):
+            t=native.objects[i].serialized_type;oldtypes[t.script_id]=t.nodes
         for obj in self.shared.objects.values():
             if obj.type.name=='MonoBehaviour':self.assertEqual(obj.serialized_type.nodes,oldtypes[obj.serialized_type.script_id])
         driver=next(o for o in self.objects if o.type.name=='GameObject' and o.read_typetree().get('m_Name')=='SanctuaryCargoColors')
@@ -260,6 +266,29 @@ class BundleTests(unittest.TestCase):
         shader=next(o.read_typetree() for o in self.objects if o.type.name=='Shader' and o.read_typetree().get('m_ParsedForm',{}).get('m_Name')=='Sanctuary/Rear Plate')
         props={p['m_Name'] for p in shader['m_ParsedForm']['m_PropInfo']['m_Props']}
         self.assertTrue({'_G'+str(i) for i in range(200)}.issubset(props));self.assertIn('_PlateLength',props)
+        material=next(o.read_typetree() for o in self.objects if o.type.name=='Material' and '_AdvanceAtlas' in dict(o.read_typetree()['m_SavedProperties']['m_TexEnvs']))
+        advance=dict(material['m_SavedProperties']['m_TexEnvs'])['_AdvanceAtlas']['m_Texture']
+        self.assertNotEqual(advance['m_PathID'],0)
+        self.assertEqual(PPtr(**advance,assetsfile=self.shared).deref().read_typetree()['m_Width'],256)
+        tr=next(o.read_typetree() for o in comps if o.type.name=='Transform')
+        self.assertAlmostEqual(tr['m_LocalPosition']['z'],-.58,places=5)
+        self.assertAlmostEqual(tr['m_LocalPosition']['y'],.37,places=5)
+
+    def test_native_input_sampler_and_engine_lock(self):
+        native=[o.read_typetree() for o in self.shared.objects.values() if o.type.name=='MonoBehaviour' and 'pickupTriggerName' in o.read_typetree()]
+        self.assertEqual(len(native),1)
+        controller=native[0]
+        self.assertEqual(controller['pickupZone']['m_PathID'],0)
+        animator=PPtr(**controller['liftAnimator'],assetsfile=self.shared).deref().read_typetree()
+        sampler=PPtr(**animator['m_GameObject'],assetsfile=self.shared).deref().read_typetree()
+        self.assertEqual(sampler['m_Name'],'SanctuaryNativeInputSampler')
+        vehicle=self.shared.objects[348].read_typetree();index=vehicle['States'].index('SanctuaryLiftLocked')
+        self.assertEqual(vehicle['OnStateDisabledEvents'][index]['m_PersistentCalls']['m_Calls'],[])
+        for key,on in [('OnStateEnabledEvents',False)]:
+            calls=vehicle[key][index]['m_PersistentCalls']['m_Calls']
+            self.assertEqual(len(calls),1)
+            self.assertEqual(calls[0]['m_Target']['m_PathID'],351)
+            self.assertEqual(bool(calls[0]['m_Arguments']['m_BoolArgument']),on)
 
     def test_ground_highlightable_components(self):
         for kind in ('Universal','Mining','Logging','Refrigerated','Tanker'):

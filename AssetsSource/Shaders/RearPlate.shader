@@ -1,5 +1,5 @@
 Shader "Sanctuary/Rear Plate" {
-Properties { _GlyphAtlas("Glyph artwork",2D)="white"{} _PlateLength("Text length",Float)=0
+Properties { _GlyphAtlas("Glyph artwork",2D)="white"{} _AdvanceAtlas("Glyph advances",2D)="white"{} _PlateLength("Text length",Float)=0
 _G0("Glyph 0",Float)=0.125490196
 _G1("Glyph 1",Float)=0.125490196
 _G2("Glyph 2",Float)=0.125490196
@@ -205,9 +205,9 @@ SubShader {Tags {"Queue"="AlphaTest" "RenderType"="TransparentCutout"} Cull Off
 Pass { CGPROGRAM
 #pragma vertex vert
 #pragma fragment frag
-#pragma target 4.0
+#pragma target 3.0
 #include "UnityCG.cginc"
-sampler2D _GlyphAtlas;float _PlateLength;float _G0,_G1,_G2,_G3,_G4,_G5,_G6,_G7,_G8,_G9,_G10,_G11,_G12,_G13,_G14,_G15,_G16,_G17,_G18,_G19,_G20,_G21,_G22,_G23,_G24,_G25,_G26,_G27,_G28,_G29,_G30,_G31,_G32,_G33,_G34,_G35,_G36,_G37,_G38,_G39,_G40,_G41,_G42,_G43,_G44,_G45,_G46,_G47,_G48,_G49,_G50,_G51,_G52,_G53,_G54,_G55,_G56,_G57,_G58,_G59,_G60,_G61,_G62,_G63,_G64,_G65,_G66,_G67,_G68,_G69,_G70,_G71,_G72,_G73,_G74,_G75,_G76,_G77,_G78,_G79,_G80,_G81,_G82,_G83,_G84,_G85,_G86,_G87,_G88,_G89,_G90,_G91,_G92,_G93,_G94,_G95,_G96,_G97,_G98,_G99,_G100,_G101,_G102,_G103,_G104,_G105,_G106,_G107,_G108,_G109,_G110,_G111,_G112,_G113,_G114,_G115,_G116,_G117,_G118,_G119,_G120,_G121,_G122,_G123,_G124,_G125,_G126,_G127,_G128,_G129,_G130,_G131,_G132,_G133,_G134,_G135,_G136,_G137,_G138,_G139,_G140,_G141,_G142,_G143,_G144,_G145,_G146,_G147,_G148,_G149,_G150,_G151,_G152,_G153,_G154,_G155,_G156,_G157,_G158,_G159,_G160,_G161,_G162,_G163,_G164,_G165,_G166,_G167,_G168,_G169,_G170,_G171,_G172,_G173,_G174,_G175,_G176,_G177,_G178,_G179,_G180,_G181,_G182,_G183,_G184,_G185,_G186,_G187,_G188,_G189,_G190,_G191,_G192,_G193,_G194,_G195,_G196,_G197,_G198,_G199;
+sampler2D _GlyphAtlas,_AdvanceAtlas;float _PlateLength;float _G0,_G1,_G2,_G3,_G4,_G5,_G6,_G7,_G8,_G9,_G10,_G11,_G12,_G13,_G14,_G15,_G16,_G17,_G18,_G19,_G20,_G21,_G22,_G23,_G24,_G25,_G26,_G27,_G28,_G29,_G30,_G31,_G32,_G33,_G34,_G35,_G36,_G37,_G38,_G39,_G40,_G41,_G42,_G43,_G44,_G45,_G46,_G47,_G48,_G49,_G50,_G51,_G52,_G53,_G54,_G55,_G56,_G57,_G58,_G59,_G60,_G61,_G62,_G63,_G64,_G65,_G66,_G67,_G68,_G69,_G70,_G71,_G72,_G73,_G74,_G75,_G76,_G77,_G78,_G79,_G80,_G81,_G82,_G83,_G84,_G85,_G86,_G87,_G88,_G89,_G90,_G91,_G92,_G93,_G94,_G95,_G96,_G97,_G98,_G99,_G100,_G101,_G102,_G103,_G104,_G105,_G106,_G107,_G108,_G109,_G110,_G111,_G112,_G113,_G114,_G115,_G116,_G117,_G118,_G119,_G120,_G121,_G122,_G123,_G124,_G125,_G126,_G127,_G128,_G129,_G130,_G131,_G132,_G133,_G134,_G135,_G136,_G137,_G138,_G139,_G140,_G141,_G142,_G143,_G144,_G145,_G146,_G147,_G148,_G149,_G150,_G151,_G152,_G153,_G154,_G155,_G156,_G157,_G158,_G159,_G160,_G161,_G162,_G163,_G164,_G165,_G166,_G167,_G168,_G169,_G170,_G171,_G172,_G173,_G174,_G175,_G176,_G177,_G178,_G179,_G180,_G181,_G182,_G183,_G184,_G185,_G186,_G187,_G188,_G189,_G190,_G191,_G192,_G193,_G194,_G195,_G196,_G197,_G198,_G199;
 float _WorldRadius;float4 _WorldCenter,_CurveAxisMask;
 float Glyph(int index){if(index==0)return _G0;
 if(index==1)return _G1;
@@ -411,8 +411,11 @@ if(index==198)return _G198;
 if(index==199)return _G199; return 32.0/255;}
 struct appdata {float4 vertex:POSITION;float2 uv:TEXCOORD0;float2 slot:TEXCOORD1;};
 struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float visible:TEXCOORD1;};
-v2f vert(appdata v){v2f o;float count=floor(_PlateLength*200+.5);float columns=max(1,min(32,count));float rows=max(1,ceil(count/columns));float h=min(.22/rows,.65/(columns*.60));float index=v.slot.x;
-v.vertex.xy=float2((fmod(index,columns)-(columns-1)*.5+(v.uv.x-.5))*h*.60,((rows-1)*.5-floor(index/columns)+(v.uv.y-.5))*h);
+v2f vert(appdata v){v2f o;float count=floor(_PlateLength*200+.5);float columns=max(1,min(14,count));float rows=max(1,ceil(count/columns));float h=min(.22/rows,.65/(columns*.60));float index=v.slot.x;
+float row=floor(index/columns),column=fmod(index,columns),width=0,prefix=0,current=0;
+for(int j=0;j<14;j++){int slot=(int)(row*columns)+j;if(j>=columns || slot>=count)continue;float c=floor(Glyph(slot)*255+.5);float advance=tex2Dlod(_AdvanceAtlas,float4((c+.5)/256,.5,0,0)).r*1.5;width+=advance;if(j<column)prefix+=advance;if(j==column)current=advance;}
+h=min(h,.65/max(1,width));
+v.vertex.xy=float2((-width*.5+prefix+current*.5+v.uv.x-.5)*h,((rows-1)*.5-row+v.uv.y-.5)*h);
 float4 world=mul(unity_ObjectToWorld,v.vertex);if(_WorldRadius>.01){float3 rel=world.xyz-_WorldCenter.xyz;float distance=length(rel.xz*_CurveAxisMask.xy);float angle=distance/_WorldRadius;float radial=distance>.00001?sin(angle)*rel.y/distance:1;world.xz+=rel.xz*(radial-1)*_CurveAxisMask.xy;world.y=_WorldCenter.y+cos(angle)*rel.y;}
 o.pos=mul(UNITY_MATRIX_VP,world);float code=floor(Glyph((int)index)*255+.5);o.uv=(float2(fmod(code,16),15-floor(code/16))+v.uv)/16;o.visible=index<count?1:0;return o;}
 fixed4 frag(v2f i):SV_Target {fixed alpha=tex2D(_GlyphAtlas,i.uv).a*i.visible;clip(alpha-.4);return fixed4(.94,.94,.88,1);}

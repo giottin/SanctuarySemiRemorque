@@ -1,3 +1,13 @@
+## 0.4.5 — 2026-12-14
+
+- Restauration de la pose chargée et resynchronisation du modèle après chargement des inventaires sauvegardés, pour les cinq conteneurs.
+- Raccord continu des bras abaissés sur toute l’approche et interpolation linéaire entre les poses ; durée de levage conservée.
+- Commandes natives séparées pour charger, déposer et inverser la pose libre/sur grille avec Maj, sans modifier les transactions de marchandises.
+- Verrou du contrôleur de conduite pendant la manutention, moteur conservé ; pas de remontée dans le camion pendant le mouvement.
+- Surbrillance dans le tick courant, notification explicite au client et sélection dès l’approche à portée.
+- Plaque fixée contre la traverse arrière mesurée ; géométrie de surbrillance corrigée, police sans empattement, avances proportionnelles et retours à la ligne.
+- Pose libre de la citerne possible ; sol, place disponible et droits revérifiés avant la dépose.
+- Recettes, capacités, conservation et zones de peinture inchangées.
 ## 0.4.4 — 2026-12-13
 
 - Conteneurs : suppression de toutes les boîtes de vitesses, du concasseur et des lames de scie.

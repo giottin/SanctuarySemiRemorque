@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Blender,[Parameter(Mandatory)][string]$Unit
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 if(!$env:ECO_CLIENT_DIR){throw 'Set ECO_CLIENT_DIR to the matching installed Eco client.'}
-if(!$env:SANCTUARY_PLATE_FONT){throw 'Set SANCTUARY_PLATE_FONT to a locally licensed font file. The original build used Consolas Bold.'}
+if(!$env:SANCTUARY_PLATE_FONT){throw 'Set SANCTUARY_PLATE_FONT to a locally licensed bold sans-serif font file (Arial Bold for the current build).'}
 New-Item -ItemType Directory -Force "$root/Build" | Out-Null
 function Check-Exit {if($LASTEXITCODE -ne 0){throw "Build stage failed with exit code $LASTEXITCODE"}}
 function Run-Unity([string]$method){& $UnityCli run "$root/UnityProject" --editor-path $UnityEditor --timeout 600 --log-file "$root/Build/$method.log" --no-tail -- -executeMethod "SanctuaryCargoBuild.$method";Check-Exit}

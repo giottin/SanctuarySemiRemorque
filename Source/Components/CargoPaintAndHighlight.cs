@@ -18,6 +18,7 @@ namespace Sanctuary.ModularTruck
         User highlightedDriver;
         WorldObject highlightedCargo;
         double nextHighlightUpdate;
+        double nextVisualUpdate;
         // Container paint is independent metadata; truck paint must never replace it.
         internal static PaintableItemData SnapshotPaint(PaintableItemData source) => new PaintableItemData {
             ChannelOneColor=source.ChannelOneColor,ChannelTwoColor=source.ChannelTwoColor,ChannelThreeColor=source.ChannelThreeColor,
@@ -66,11 +67,30 @@ namespace Sanctuary.ModularTruck
             component.Changed(nameof(component.PaintData));
         }
         string previousRearText;
+        internal static string LayoutRearPlate(string text)
+        {
+            const int columns=14;
+            var lines=new System.Collections.Generic.List<string>();
+            foreach(var paragraph in text.Replace("\r","").Split('\n'))
+            {
+                string remaining=paragraph.Trim();
+                while(remaining.Length>columns)
+                {
+                    int split=remaining.LastIndexOf(' ',columns,columns);
+                    if(split<1)split=columns;
+                    lines.Add(remaining.Substring(0,split));remaining=remaining.Substring(split).TrimStart();
+                }
+                lines.Add(remaining);
+            }
+            if(lines.Count==1)return lines[0];
+            return string.Concat(lines.Select(line=>line.PadLeft((columns+line.Length)/2).PadRight(columns)));
+        }
         internal void UpdateRearPlate()
         {
             string text=this.Parent.GetComponent<CustomTextComponent>()?.TextData?.Text ?? "";
             if(text==this.previousRearText)return;
             this.previousRearText=text;
+            text=LayoutRearPlate(text);
             int count=Math.Min(200,text.Length);
             for(int i=0;i<200;i++)
             {
@@ -82,14 +102,21 @@ namespace Sanctuary.ModularTruck
             }
             this.Parent.SetAnimatedState("SanctuaryPlateLength",count/200f);
         }
-        public override void LateTick()
+        public override void Tick()
         {
             if(TimeUtil.Seconds<this.nextHighlightUpdate)return;
-            this.nextHighlightUpdate=TimeUtil.Seconds+.25;
-            this.UpdateRearPlate();
-            this.UpdateCarriedTruckPaint();
+            this.nextHighlightUpdate=TimeUtil.Seconds+.05;
+            this.UpdateLiftDriving();
+            if(TimeUtil.Seconds>=this.nextVisualUpdate)
+            {
+                this.nextVisualUpdate=TimeUtil.Seconds+.25;
+                this.UpdateRearPlate();
+                this.UpdateCarriedTruckPaint();
+                if(this.lastVisualCarrying!=this.IsCarrying || this.lastVisualKind!=this.CurrentKind)this.SyncVisual();
+                if(!this.LiftInProgress)this.SetLiftRestPose();
+            }
             var driver=this.Vehicle?.Driver;
-            var candidate=driver!=null && !this.IsCarrying && !this.Busy && !this.OperationPending && !this.NotParked
+            var candidate=driver!=null && !this.IsCarrying && !this.Busy && !this.OperationPending
                 && this.Parent.IsAuthorized(driver.User,AccessType.FullAccess)
                 ? FindNearestLiftable(this.Parent.Position+this.Parent.Rotation.RotateVector(this.PickupOffset)) : null;
             if(candidate!=null && (!candidate.IsAuthorized(driver.User,AccessType.FullAccess) || CargoModuleRegistry.For(candidate)==null || this.CheckLiquidForLift(candidate).Failed)) candidate=null;
@@ -98,7 +125,8 @@ namespace Sanctuary.ModularTruck
                 this.ClearCargoHighlight();this.highlightedDriver=driver?.User;this.highlightedCargo=candidate;
             }
             // Short lifetime is also a fallback if a driver disconnects or a module is removed.
-            if(candidate!=null)this.highlightedDriver.ConstantHighlightSetting.TryAddOrUpdate(candidate,HighlightPurpose.Common,.75);
+            if(candidate!=null && this.highlightedDriver.ConstantHighlightSetting.TryAddOrUpdate(candidate,HighlightPurpose.Common,.75))
+                this.highlightedDriver.ConstantHighlightSetting.Changed(nameof(ConstantHighlightSetting.IDsObjectToHighLight));
         }
         void ClearCargoHighlight()
         {
