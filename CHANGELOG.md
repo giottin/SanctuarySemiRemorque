@@ -1,5 +1,13 @@
 ## 0.4.5 — 2026-12-14
 
+## 0.4.8
+
+- Urgent hotfix for the repeated client join crash in 0.4.7: completely remove its native input components and external MonoScript references, and remove the server RPC adapter.
+- Restore the exact 0.4.6 runtime sources and original client script schema. The separate V/Shift+V controls are unavailable; use the previous single load/unload control or Alt+right-click on foot.
+- Retain 0.4.7 initial visual snapshot replay, independent paint and the existing lift trajectory.
+- Reinstate strict bundle regressions: original script table and component schemas, no additional MonoScripts and no native archive dependencies. Native client connection remains to be confirmed in game.
+
+
 ## 0.4.7
 
 - Replay the initial AnimatedStates snapshot through the existing native WorldObject callback, restoring the loaded pose, visibility and independent paint after reconnect/restart without waiting for a state delta.

@@ -232,11 +232,8 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(oldscripts,{i:self.shared.objects[i].get_raw_data() for i in oldscripts})
         extra=[o.read_typetree()['m_ClassName'] for o in self.shared.objects.values() if o.type.name=='MonoScript' and o.path_id not in oldscripts]
         self.assertEqual(extra,[])
-        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types[:len(oldshared.script_types)]])
+        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types])
         oldtypes={t.script_id:t.nodes for t in oldshared.types if t.class_id==114}
-        native=UnityPy.load(str(ROOT/'Build/NativeClientWorldObjects.assets')).assets[0]
-        for i in (1300130218691531112,3707703798164484280):
-            t=native.objects[i].serialized_type;oldtypes[t.script_id]=t.nodes
         for obj in self.shared.objects.values():
             if obj.type.name=='MonoBehaviour':self.assertEqual(obj.serialized_type.nodes,oldtypes[obj.serialized_type.script_id])
         driver=next(o for o in self.objects if o.type.name=='GameObject' and o.read_typetree().get('m_Name')=='SanctuaryCargoColors')
@@ -276,7 +273,7 @@ class BundleTests(unittest.TestCase):
 
     def test_engine_lock_uses_original_client_components(self):
         native=[o for o in self.shared.objects.values() if o.type.name=='MonoBehaviour' and 'pickupTriggerName' in o.read_typetree()]
-        self.assertEqual(len(native),1)
+        self.assertEqual(native,[])
         vehicle=self.shared.objects[348].read_typetree();index=vehicle['States'].index('SanctuaryLiftLocked')
         self.assertEqual(vehicle['OnStateDisabledEvents'][index]['m_PersistentCalls']['m_Calls'],[])
         for key,on in [('OnStateEnabledEvents',False)]:
@@ -284,25 +281,6 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(len(calls),1)
             self.assertEqual(calls[0]['m_Target']['m_PathID'],351)
             self.assertEqual(bool(calls[0]['m_Arguments']['m_BoolArgument']),on)
-
-    def test_native_controls_reference_installed_scripts_without_cloned_definitions(self):
-        import os
-        folder=Path(os.environ['ECO_CLIENT_DIR'])/'Eco_Data/StreamingAssets/aa/StandaloneWindows64'
-        scripts=UnityPy.load(str(next(folder.glob('*_monoscripts_*.bundle'))))
-        definitions={o.path_id:o for o in scripts.objects if o.type.name=='MonoScript'}
-        found=[]
-        for obj in self.shared.objects.values():
-            if obj.type.name!='MonoBehaviour':continue
-            d=obj.read_typetree();ref=d['m_Script']
-            if not ref['m_FileID']:continue
-            definition=definitions[ref['m_PathID']].read_typetree()
-            self.assertIn(definition['m_ClassName'],('DumpsterTruckController','DumpsterSetdownControl'))
-            self.assertIn('archive:/',self.shared.externals[ref['m_FileID']-1].path)
-            self.assertEqual(bytes(definition['m_PropertiesHash']['bytes['+str(i)+']'] for i in range(16)),obj.serialized_type.old_type_hash)
-            go=PPtr(**d['m_GameObject'],assetsfile=self.shared).deref().read_typetree()
-            self.assertEqual(go['m_Name'],'SemiContainerLoaderItem')
-            found.append(definition['m_ClassName'])
-        self.assertCountEqual(found,['DumpsterTruckController','DumpsterSetdownControl'])
 
     def test_initial_snapshot_replays_states_before_first_delta(self):
         vehicle=self.shared.objects[348].read_typetree()
@@ -372,28 +350,9 @@ class BundleTests(unittest.TestCase):
         self.assertFalse(any(o.type.name=='Font' for o in self.objects))
 
     def test_bundle_does_not_depend_on_core_world_asset_lifetime(self):
-        import os
-        folder=Path(os.environ['ECO_CLIENT_DIR'])/'Eco_Data/StreamingAssets/aa/StandaloneWindows64'
-        scripts=UnityPy.load(str(next(folder.glob('*_monoscripts_*.bundle'))))
-        script_files={o.assets_file.name for o in scripts.objects if o.type.name=='MonoScript'}
-        def walk(v):
-            if isinstance(v,(list,tuple)):
-                for child in v:yield from walk(child)
-            elif isinstance(v,dict):
-                if set(v)=={'m_FileID','m_PathID'}:yield v
-                else:
-                    for child in v.values():yield from walk(child)
         for external in self.shared.externals:
             if external.path.startswith('archive:'):
-                self.assertIn(external.path.rsplit('/',1)[-1],script_files)
-        for obj in self.shared.objects.values():
-            d=obj.read_typetree()
-            for ref in walk(d):
-                if ref['m_FileID'] and ref['m_PathID']:
-                    path=self.shared.externals[ref['m_FileID']-1].path
-                    if path.startswith('archive:'):
-                        self.assertEqual(obj.type.name,'MonoBehaviour')
-                        self.assertEqual(ref,d['m_Script'])
+                self.fail('Unexpected native archive dependency '+external.path)
 
     def test_lift_animator_survives_compilation_and_has_all_four_controls(self):
         rig=next(o for o in self.objects if o.type.name=='GameObject' and o.read_typetree().get('m_Name')=='SanctuaryLiftRig')

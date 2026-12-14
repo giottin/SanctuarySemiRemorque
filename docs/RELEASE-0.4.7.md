@@ -1,5 +1,7 @@
 # Sanctuary Semi-Remorque 0.4.7
 
+> Version remplacée : crash client à la connexion signalé et reproduit lors des essais utilisateur. Utiliser la [0.4.8](RELEASE-0.4.8.md). / Superseded following reported client join crashes. Use [0.4.8](RELEASE-0.4.8.md).
+
 ## Français
 
 ### Modifications

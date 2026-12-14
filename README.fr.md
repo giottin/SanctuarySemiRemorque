@@ -2,9 +2,9 @@
 
 **Français · [English](README.md)**
 
-![Version](https://img.shields.io/badge/version-0.4.7-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
+![Version](https://img.shields.io/badge/version-0.4.8-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
 
-Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune de ces projets Eco : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.7** cible **Eco 0.14.3.0 beta release-1129**.
+Un mod Eco pour déplacer des conteneurs pleins et réutilisables avec un camion à chargement intégré. Sanctuary est l’identité commune de ces projets Eco : une extension de transport pour les joueurs, avec capacités configurables et protections de récupération pour les administrateurs. La version **0.4.8** cible **Eco 0.14.3.0 beta release-1129**.
 
 **Ce dépôt public distribue l’intégralité des sources serveur, les sources procédurales originales des assets et les outils. Le bundle client actuel issu des assets du jeu n’est pas redistribué. La release de sources n’est pas un ZIP de mod installable.** Voir [les droits des assets](THIRD_PARTY_NOTICES.md) et [les releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases).
 
@@ -38,7 +38,7 @@ L’item du camion pèse 25 kg en inventaire. Son infobulle indique un gabarit d
 - En fonctionnement : Eco et la paire complète sources/bundle du mod de même version. Aucun Elixr, StorageMore, chargeur séparé, éditeur Unity ou Blender n’est requis sur le serveur en service.
 - Ne pas installer le Semi Truck d’origine en parallèle : les identifiants se recoupent. La cohabitation avec les autres mods de transport/stockage n’a pas été certifiée.
 - Le développement demande les références propriétaires locales et le paquet original du camion. Aucun DLL du jeu, source ModKit/Dev Pack, code RCC, art extrait ou atlas de police n’est publié ici.
-- La 0.4.7 réapplique les états visuels initiaux après reconnexion et rétablit les commandes natives distinctes. Voir les [notes de version](docs/RELEASE-0.4.7.md), avec les limites des tests et l’analyse du nouveau crash.
+- La 0.4.8 retire les composants de commandes client réintroduits en 0.4.7 après un nouveau crash à la connexion. Retour à la commande unique de la 0.4.6, avec conservation du rappel visuel initial. Voir les [notes de version](docs/RELEASE-0.4.8.md).
 - Suspension, scénario complet des conteneurs peints et multijoueur restent à confirmer en jeu. Un client rejoignant pendant le mouvement peut repartir visuellement du début avant la pose finale. Les couleurs écrasées par une ancienne version ne peuvent pas être devinées automatiquement.
 
 ## Installation

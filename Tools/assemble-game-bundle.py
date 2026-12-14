@@ -547,9 +547,8 @@ if plate_preview:
     # Measured from the skinned rear beam, not its simplified collider: the
     # plate's back face at -.5625 meets the beam around y=.30..40.
     parent(root_named('SanctuaryRearPlate'),truckt,(.5,.37,-.58))
-    from native_lift_input import install_lift_lock, install_native_input
+    from native_lift_input import install_lift_lock
     install_lift_lock(globals())
-    install_native_input(globals())
 if lift_preview:
     rig=root_named('SanctuaryLiftRig');parent(rig,truckt)
     anchor=root_named('SanctuaryCargoGrip')
@@ -602,10 +601,10 @@ check=UnityPy.load(str(output))
 report={'bundle':str(output),'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'cargo':report,
         'physicsDataUnchanged':True,'rccDataUnchanged':True,'objectsAfterReload':len(check.objects),
         'method':'Original native managed schemas retained; cargo geometry and adapted vanilla lift compiled in Unity; merged with UnityPy',
-        'liftRig':{'source':'Eco 14.3 TruckDumpsterLoaderItem','animationSeconds':6.266667,'independentCargoAnchor':True,'newClientScripts':False,'nativeInput':'installed external MonoScripts, no embedded duplicates'},
+        'liftRig':{'source':'Eco 14.3 TruckDumpsterLoaderItem','animationSeconds':6.266667,'independentCargoAnchor':True,'newClientScripts':False},
         'gameValidation':'PENDING','resourcesInlined':inlined_resources,
         'clientBehaviourPolicy':'Original truck schemas with explicit initial snapshot replay; independent colors use Animator floats; no custom client code or MaterialEvents',
-        'nativeClientDependencies':[e.path for e in target.externals if 'archive:/' in e.path],
+        'nativeClientDependencies':[],
         'embeddedNativeAssets':embedded_native_assets,'disabledLegacyIconLabels':disabled_icon_labels,
         'nativeClientVersion':'Eco 0.14.3.0 beta release-1129'}
 (output.parent/'assembly-report.json').write_text(json.dumps(report,indent=2),encoding='utf8')
