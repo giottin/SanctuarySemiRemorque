@@ -304,6 +304,11 @@ public static class SanctuaryCargoBuild
         var wires=bones.Single(t=>t.name=="CraneHooks").gameObject;
         var controller=new UnityEditor.Animations.AnimatorController();
         AssetDatabase.CreateAsset(controller,"Assets/LiftRig/SanctuaryLift.controller");controller.AddLayer("Base Layer");
+        // Eco sends these four boolean animated states. The native controller
+        // must actually consume them: a default Idle state alone cannot restore
+        // a carried container when the client creates a truck after a reboot.
+        foreach(var stateName in new[]{"Idle","Loaded","Pickup","Unload"})
+            controller.AddParameter("SanctuaryLift"+stateName,AnimatorControllerParameterType.Bool);
         foreach(var stateName in new[]{"Idle","Loaded","Pickup","Unload"})
         {
             var source=stateName=="Idle"?empty:stateName=="Loaded"?loaded:pickup;
@@ -351,6 +356,26 @@ public static class SanctuaryCargoBuild
             clip.EnsureQuaternionContinuity();AssetDatabase.CreateAsset(clip,"Assets/LiftRig/"+stateName+".anim");
             var state=controller.layers[0].stateMachine.AddState(stateName);state.motion=clip;
             if(stateName=="Idle")controller.layers[0].stateMachine.defaultState=state;
+        }
+        // Direct, zero-blend transitions let the first server snapshot select
+        // Loaded immediately, without requiring the Pickup animation to run.
+        // Guard rest poses while an operation is active so the existing 6.27s
+        // pickup/unload animation remains uninterrupted.
+        var stateMachine=controller.layers[0].stateMachine;
+        foreach(var child in stateMachine.states)
+        {
+            string name=child.state.name;
+            var transition=stateMachine.AddAnyStateTransition(child.state);
+            transition.hasExitTime=false;
+            transition.hasFixedDuration=true;
+            transition.duration=0f;
+            transition.canTransitionToSelf=false;
+            transition.AddCondition(UnityEditor.Animations.AnimatorConditionMode.If,0f,"SanctuaryLift"+name);
+            if(name=="Loaded" || name=="Idle")
+            {
+                transition.AddCondition(UnityEditor.Animations.AnimatorConditionMode.IfNot,0f,"SanctuaryLiftPickup");
+                transition.AddCondition(UnityEditor.Animations.AnimatorConditionMode.IfNot,0f,"SanctuaryLiftUnload");
+            }
         }
         UnityEngine.Object.DestroyImmediate(native);
         var animator=wrapper.AddComponent<Animator>();animator.runtimeAnimatorController=controller;
