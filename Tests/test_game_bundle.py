@@ -231,12 +231,9 @@ class BundleTests(unittest.TestCase):
         oldscripts={o.path_id:o.get_raw_data() for o in oldshared.objects.values() if o.type.name=='MonoScript'}
         self.assertEqual(oldscripts,{i:self.shared.objects[i].get_raw_data() for i in oldscripts})
         extra=[o.read_typetree()['m_ClassName'] for o in self.shared.objects.values() if o.type.name=='MonoScript' and o.path_id not in oldscripts]
-        self.assertCountEqual(extra,['DumpsterTruckController','DumpsterSetdownControl'])
-        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types[:len(oldshared.script_types)]])
+        self.assertEqual(extra,[])
+        self.assertEqual([(t.local_serialized_file_index,t.local_identifier_in_file) for t in oldshared.script_types],[(t.local_serialized_file_index,t.local_identifier_in_file) for t in self.shared.script_types])
         oldtypes={t.script_id:t.nodes for t in oldshared.types if t.class_id==114}
-        native=UnityPy.load(str(ROOT/'Build/NativeClientWorldObjects.assets')).assets[0]
-        for i in (1300130218691531112,3707703798164484280):
-            t=native.objects[i].serialized_type;oldtypes[t.script_id]=t.nodes
         for obj in self.shared.objects.values():
             if obj.type.name=='MonoBehaviour':self.assertEqual(obj.serialized_type.nodes,oldtypes[obj.serialized_type.script_id])
         driver=next(o for o in self.objects if o.type.name=='GameObject' and o.read_typetree().get('m_Name')=='SanctuaryCargoColors')
@@ -274,17 +271,9 @@ class BundleTests(unittest.TestCase):
         self.assertAlmostEqual(tr['m_LocalPosition']['z'],-.58,places=5)
         self.assertAlmostEqual(tr['m_LocalPosition']['y'],.37,places=5)
 
-    def test_native_input_sampler_and_engine_lock(self):
-        native=[o.read_typetree() for o in self.shared.objects.values() if o.type.name=='MonoBehaviour' and 'pickupTriggerName' in o.read_typetree()]
-        self.assertEqual(len(native),1)
-        controller=native[0]
-        self.assertEqual(controller['pickupZone']['m_PathID'],0)
-        animator=PPtr(**controller['liftAnimator'],assetsfile=self.shared).deref().read_typetree()
-        sampler=PPtr(**animator['m_GameObject'],assetsfile=self.shared).deref().read_typetree()
-        self.assertEqual(sampler['m_Name'],'SanctuaryNativeInputSampler')
-        control=PPtr(**animator['m_Controller'],assetsfile=self.shared).deref().read_typetree()
-        clips=[PPtr(**p,assetsfile=self.shared).deref().read_typetree() for p in control['m_AnimationClips']]
-        self.assertTrue(any(event['functionName']=='OnGrip' for clip in clips for event in clip['m_Events']))
+    def test_engine_lock_uses_original_client_components(self):
+        native=[o for o in self.shared.objects.values() if o.type.name=='MonoBehaviour' and 'pickupTriggerName' in o.read_typetree()]
+        self.assertEqual(native,[])
         vehicle=self.shared.objects[348].read_typetree();index=vehicle['States'].index('SanctuaryLiftLocked')
         self.assertEqual(vehicle['OnStateDisabledEvents'][index]['m_PersistentCalls']['m_Calls'],[])
         for key,on in [('OnStateEnabledEvents',False)]:

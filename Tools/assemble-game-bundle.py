@@ -547,8 +547,8 @@ if plate_preview:
     # Measured from the skinned rear beam, not its simplified collider: the
     # plate's back face at -.5625 meets the beam around y=.30..40.
     parent(root_named('SanctuaryRearPlate'),truckt,(.5,.37,-.58))
-    from native_lift_input import install_native_input
-    install_native_input(globals())
+    from native_lift_input import install_lift_lock
+    install_lift_lock(globals())
 if lift_preview:
     rig=root_named('SanctuaryLiftRig');parent(rig,truckt)
     anchor=root_named('SanctuaryCargoGrip')

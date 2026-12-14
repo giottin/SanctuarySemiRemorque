@@ -117,7 +117,7 @@ namespace Sanctuary.ModularTruck
                 if(!truck.GetAnimatedState<bool>(CargoModuleRegistry.Get(kind).VisualState))throw new InvalidOperationException("Container model hidden after restart "+kind);
                 if(kind==CargoKind.Tanker ? carrier.CarriedLiters!=42.125f : truck.GetComponent<PublicStorageComponent>(nameof(SemiContainerLoaderItem)).Inventory.NonEmptyStacks.Sum(s=>s.Quantity)!=1)throw new InvalidOperationException("Cargo lost on restart "+kind);
                 if(carrier.CarriedPaint()?.ChannelOneColor!=Eco.Shared.Graphics.NamedColors.Red.GetNamedColor())throw new InvalidOperationException("Paint lost on restart "+kind);
-                if(truck.GetComponent<DumpsterCarrierComponent>("SanctuaryNativeInput").IsCarrying)throw new InvalidOperationException("Native input bridge carries cargo");
+                if(truck.GetComponent<DumpsterCarrierComponent>("SanctuaryNativeInput")?.IsCarrying == true)throw new InvalidOperationException("Native input bridge carries cargo");
                 Log.WriteLineLoc($"SMT RESTART PASS {kind}: loaded anchor, model, inventory, independent paint and input bridge.");count++;
             }
             if(count!=5)throw new InvalidOperationException("Five restart fixtures required");

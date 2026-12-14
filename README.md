@@ -2,9 +2,9 @@
 
 **English · [Français](README.fr.md)**
 
-![Version](https://img.shields.io/badge/version-0.4.5-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
+![Version](https://img.shields.io/badge/version-0.4.6-blue) ![Eco](https://img.shields.io/badge/Eco-14.3%20release--1129-green) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Source checks](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml/badge.svg)](https://github.com/sanctuaryeco/SanctuarySemiRemorque/actions/workflows/validate.yml)
 
-An Eco mod for moving full, reusable containers with an integrated loading truck. Sanctuary is the shared identity of these Eco projects: a practical transport extension for players, with configurable capacities and recovery protections for administrators. Version **0.4.5** targets **Eco 0.14.3.0 beta release-1129**.
+An Eco mod for moving full, reusable containers with an integrated loading truck. Sanctuary is the shared identity of these Eco projects: a practical transport extension for players, with configurable capacities and recovery protections for administrators. Version **0.4.6** targets **Eco 0.14.3.0 beta release-1129**.
 
 **This public repository distributes the complete server source, original procedural asset sources and build tools. It does not redistribute the current game-derived client bundle. The source release is not an installable mod ZIP.** See [asset rights](THIRD_PARTY_NOTICES.md) and [releases](https://github.com/sanctuaryeco/SanctuarySemiRemorque/releases).
 
@@ -38,7 +38,7 @@ The truck item weighs 25 kg in inventory. Its tooltip includes an 8 × 3 × 4 m 
 - Runtime needs Eco and the matching complete mod source/bundle pair. No Elixr, StorageMore, separate loader mod, Unity editor or Blender is required on a running server.
 - Do not install the original Semi Truck simultaneously: identifiers overlap. Coexistence with other transport/storage mods has not been certified.
 - Development needs local proprietary references and the original truck package. No game DLL, ModKit/Dev Pack source, RCC implementation, extracted art or glyph font atlas is published here.
-- Historical 0.4.3 checks: 47 offline checks, 169 native server checks, six save/restart fixtures, 25 Unity reloads and 244 sampled lift poses. 0.4.5 fixes loaded-pose restoration, arms, controls, highlighting, engine locking and the rear plate. See [the detailed release notes](docs/RELEASE-0.4.5.md). Internal validation does not replace an in-game client test.
+- 0.4.6 removes the client input components introduced in 0.4.5 after a native Unity crash on connection. The previous single load/unload control is restored. See [release notes](docs/RELEASE-0.4.6.md). Internal validation does not replace an in-game client test.
 - Confirm suspension, full painted-container scenarios and multiplayer behavior in-game. A client joining during a maneuver may start its local animation at the beginning before reaching the final rest pose. Previously overwritten colors cannot be reconstructed automatically.
 
 ## Installation

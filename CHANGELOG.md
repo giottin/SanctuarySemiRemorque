@@ -1,5 +1,12 @@
 ## 0.4.5 — 2026-12-14
 
+## 0.4.6
+
+- Hotfix for the 0.4.5 client connection crash: remove newly imported native client input components and the RPC adapter; restore the previous single load/unload control.
+- Preserve the 0.4.5 restart, lift motion, highlight, engine-lock and rear-plate fixes.
+- Enforce original client script definitions/table in bundle regression tests. Real Eco client confirmation remains required.
+
+
 - Restauration de la pose chargée et resynchronisation du modèle après chargement des inventaires sauvegardés, pour les cinq conteneurs.
 - Raccord continu des bras abaissés sur toute l’approche et interpolation linéaire entre les poses ; durée de levage conservée.
 - Commandes natives séparées pour charger, déposer et inverser la pose libre/sur grille avec Maj, sans modifier les transactions de marchandises.

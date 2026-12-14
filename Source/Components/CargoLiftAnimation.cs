@@ -7,47 +7,11 @@ namespace Sanctuary.ModularTruck
     using Eco.Core.Utils;
     using Eco.Shared.Serialization;
     using System.Linq;
-    using System.Reflection;
     using Eco.Mods.TechTree;
-    using Eco.Shared.Networking;
     using Eco.Gameplay.Players;
     using Eco.Shared.Math;
     using Eco.World;
     using Vector3=System.Numerics.Vector3;
-
-    // Eco 14.3's existing input component sends these two native RPC IDs. Keep
-    // their auth/deserialization and route only Sanctuary's deliberately empty
-    // bridge to our transactional carrier. Other trucks use the original delegates.
-    // No core file or client assembly is modified.
-    internal static class SanctuaryNativeLiftInput
-    {
-        static readonly object Gate=new();
-        static bool installed;
-        internal static void Install()
-        {
-            lock(Gate)
-            {
-                if(installed)return;
-                var lookup=RPCManager.GetOrBuildLookup(typeof(DumpsterCarrierComponent));
-                var pickup=lookup[nameof(DumpsterCarrierComponent.TryPickupDumpster)].Single();
-                var setdown=lookup[nameof(DumpsterCarrierComponent.TryPlaceDumpster)].Single();
-                var field=typeof(RPCMethod).GetField("<Func>k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic)
-                    ?? throw new System.NotSupportedException("Eco 14.3 native RPC adapter is unavailable.");
-                var originalPickup=pickup.Func;var originalSetdown=setdown.Func;
-                field.SetValue(pickup,(System.Func<object,object[],object>)((target,args)=> {
-                    if(target is DumpsterCarrierComponent c && c.Parent is SemiTruckObject && c.Name=="SanctuaryNativeInput")
-                    { c.Parent.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem))?.NativePickup((Player)args[0]);return null; }
-                    return originalPickup(target,args);
-                }));
-                field.SetValue(setdown,(System.Func<object,object[],object>)((target,args)=> {
-                    if(target is DumpsterCarrierComponent c && c.Parent is SemiTruckObject && c.Name=="SanctuaryNativeInput")
-                    { c.Parent.GetComponent<SemiContainerCarrierComponent>(nameof(SemiContainerLoaderItem))?.NativeSetdown((Player)args[0],(Vector3)args[1],(Quaternion)args[2]);return null; }
-                    return originalSetdown(target,args);
-                }));
-                installed=true;
-            }
-        }
-    }
 
     [Serialized, NoIcon]
     public class SemiLiftOperationSealComponent : WorldObjectComponent, IPickupConfirmationComponent
